@@ -16,8 +16,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEV_SECRET = "dev-only-change-me-in-production-0f8a7c1e4b2d9a6e"
 SECRET_KEY = os.environ.get("GBD_SECRET_KEY", DEV_SECRET)
 DEBUG = os.environ.get("GBD_DEBUG", "1") == "1"
-if not DEBUG and (SECRET_KEY == DEV_SECRET or len(SECRET_KEY) < 50):
-    raise ImproperlyConfigured("Set GBD_SECRET_KEY to a long random value (50+ characters) before running in production.")
+if not DEBUG and (SECRET_KEY == DEV_SECRET or len(SECRET_KEY) < 44):
+    raise ImproperlyConfigured("Set GBD_SECRET_KEY to a long random value (44+ characters, e.g. 32 random bytes in base64) before running in production.")
 ALLOWED_HOSTS = os.environ.get("GBD_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 CSRF_TRUSTED_ORIGINS = [
     o for o in os.environ.get("GBD_CSRF_ORIGINS", "").split(",") if o

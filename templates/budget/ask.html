@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "اسأل الموازنة" "Ask the Budget" %}{% endblock %}
+{% block content %}
+<section class="hero ask-hero" style="min-height:auto">
+  <span class="corner tl" aria-hidden="true"></span>
+  <div class="container hero-inner pb-5" style="max-width:920px">
+    <span class="eyebrow"><span class="dot"><i class="bi bi-stars"></i></span>{% t "مساعد بيانات الموازنة" "Budget data assistant" %}</span>
+    <h1>{% t "اسأل" "Ask" %} <span class="hl">{% t "الموازنة" "the Budget" %}</span></h1>
+    <p class="lead">{% t "اكتب سؤالك بالعربية أو الإنجليزية: موازنة وزارة، تطور بند، مقارنة، نسبة، أكبر الجهات، المحافظات… تأتي الإجابة من أرقام الموازنة الرسمية مع رسم بياني ومصدر." "Ask in Arabic or English: a ministry's budget, an item's trend, a comparison, a share, top entities, governorates… Answers come from official budget figures, with a chart and source." %}</p>
+    <form class="ask-input mt-4" id="askForm" action="" method="get" role="search">
+      <input type="text" name="q" id="askQ" value="{{ q }}" autocomplete="off" placeholder="{% t 'مثال: قارن بين موازنة الصحة والتعليم' 'e.g. Compare health and education budgets' %}" aria-label="{% t 'سؤالك' 'Your question' %}" data-testid="ask-input">
+      <button type="button" class="mic-btn" id="micBtn" title="{% t 'إدخال صوتي' 'Voice input' %}" aria-label="{% t 'إدخال صوتي' 'Voice input' %}"><i class="bi bi-mic"></i></button>
+      <button type="submit" data-testid="ask-submit"><i class="bi bi-send"></i> {% t "اسأل" "Ask" %}</button>
+    </form>
+    <div class="chips mt-3" id="askChips">{% for s in suggestions %}<button type="button" class="chip" data-q="{{ s }}">{{ s }}</button>{% endfor %}</div>
+  </div>
+</section>
+<section class="section-sm pb-5">
+  <div class="container" style="max-width:980px">
+    <div id="thread" class="d-grid gap-4" aria-live="polite" data-testid="ask-thread"></div>
+    <noscript>{% if result %}<div class="card-x card-pad"><p class="a-text">{{ result.text }}</p></div>{% endif %}</noscript>
+    <div class="card-x card-pad mt-4 small text-ink-3"><i class="bi bi-shield-check text-teal"></i> {% t "يعتمد المساعد على قواعد محلية وبيانات الموازنة المنشورة فقط، ولا يرسل أسئلتك إلى أي جهة خارجية." "The assistant uses local rules and published budget data only; your questions are not sent to any third party." %}</div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var form = document.getElementById('askForm'), input = document.getElementById('askQ'), thread = document.getElementById('thread'), EN = GBD.LANG === 'en', n = 0;
+  var initial = {{ result|to_json }};
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function chart(el, c) {
+    if (!c) return;
+    if (c.type === 'barh') return GBD.barh(el, c.labels.map(function (l, i) { return { name: l, value: c.values[i] }; }), { highlight: c.highlight, percent: c.percent, labelWidth: 200 });
+    if (c.type === 'pie') return GBD.donut(el, c.labels.map(function (l, i) { return { name: l, value: c.values[i] }; }), { legend: true });
+    var years = c.labels, est = c.types ? years[c.types.findIndex(function (t) { return t && t !== 'actual'; })] : undefined;
+    var series = c.series ? c.series.map(function (s, i) { return { name: s.name, type: 'line', color: GBD.PALETTE[i], data: s.values }; })
+      : [{ name: EN ? 'Value' : 'القيمة', type: c.type === 'line' ? 'line' : 'bar', color: GBD.css('--teal-600'), data: c.values.map(function (v, i) { return v === null ? null : { value: v, type: c.types ? c.types[i] : 'actual' }; }) }];
+    return GBD.trend(el, { years: years, series: series, estimateFrom: est, percent: c.percent });
+  }
+  function show(q, r) {
+    var id = 'ans' + (++n), wrap = document.createElement('div');
+    wrap.innerHTML = '<div class="text-end"><span class="bubble-q">' + esc(q) + '</span></div>' +
+      '<div class="card-x card-pad answer mt-3" data-testid="answer" id="' + id + '"><div class="typing"><span></span><span></span><span></span></div></div>';
+    thread.prepend(wrap);
+    var box = document.getElementById(id);
+    function fill(r) {
+      if (!r || !r.ok) {
+        box.innerHTML = '<p class="a-text m-0">' + esc(r && r.text || (EN ? 'Sorry, I could not understand the question.' : 'عذراً، لم أفهم السؤال.')) + '</p>' + sugg(r);
+        return;
+      }
+      var val = r.value !== null && r.value !== undefined && !(r.chart && r.chart.percent) ? '<div class="a-val num" data-testid="answer-value">' + GBDfmt.money(r.value) + '</div>' : '';
+      box.innerHTML = '<div class="d-flex flex-wrap gap-3 align-items-start"><div class="flex-grow-1" style="min-width:240px"><div class="small text-ink-3 fw-semibold mb-1">' + esc(r.title) + (r.year ? ' · ' + r.year : '') + '</div>' + val +
+        '<p class="a-text mt-2" data-testid="answer-text">' + esc(r.text) + '</p></div></div>' +
+        (r.chart ? '<div class="chart" id="' + id + 'c" style="height:' + (r.chart.type === 'barh' ? Math.max(260, r.chart.labels.length * 34) : 320) + 'px"></div>' : '') +
+        '<div class="d-flex flex-wrap gap-2 align-items-center mt-3">' + (r.links || []).map(function (l) { return '<a class="btn btn-soft btn-sm" href="' + esc(l.url) + '"><i class="bi bi-box-arrow-up-right"></i> ' + esc(l.label) + '</a>'; }).join('') +
+        '<span class="ms-auto small text-ink-3"><i class="bi bi-database"></i> ' + esc(r.source) + '</span></div>' + sugg(r);
+      if (r.chart) chart(document.getElementById(id + 'c'), r.chart);
+    }
+    if (r) fill(r); else GBD.api('ask', { q: q }).then(fill).catch(function () { fill(null); });
+  }
+  function sugg(r) { var s = r && r.suggestions || []; return s.length ? '<div class="chips mt-3">' + s.map(function (x) { return '<button type="button" class="chip chip-light" data-q="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : ''; }
+  function ask(q) { q = (q || '').trim(); if (!q) return; show(q); var u = new URL(location.href); u.searchParams.set('q', q); history.replaceState(null, '', u); input.value = ''; }
+  form.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (b) { ask(b.dataset.q); window.scrollTo({ top: thread.getBoundingClientRect().top + scrollY - 140, behavior: 'smooth' }); } });
+  if (initial && '{{ q|escapejs }}') { show('{{ q|escapejs }}', initial); input.value = ''; }
+  // voice input (where the browser supports it)
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = document.getElementById('micBtn');
+  if (!SR) mic.style.display = 'none'; else mic.addEventListener('click', function () {
+    var rec = new SR(); rec.lang = EN ? 'en-US' : 'ar-JO'; mic.classList.add('rec');
+    rec.onresult = function (e) { input.value = e.results[0][0].transcript; ask(input.value); };
+    rec.onend = function () { mic.classList.remove('rec'); }; rec.start();
+  });
+})();
+</script>
+{% endblock %}

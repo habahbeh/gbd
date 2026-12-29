@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "قارن بين الجهات" "Compare entities" %}{% endblock %}
+{% block content %}
+{% t "أداة المقارنة الشاملة" "Comprehensive comparison" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 icon="bi-arrow-left-right" c1=tx1 c1u="/"|add:LANG|add:"/budget/" %}
+{% include "partials/dash_nav.html" with active="compare" no_year=1 %}
+<section class="section-sm pb-5 cm" id="cm" data-year="{{ year }}">
+  <div class="container">
+
+    <!-- 1. set-up: what to compare, which items, which period -->
+    <div class="cm-setup card-x" data-testid="compare-setup">
+      <div class="cm-kinds" id="cmKinds" role="tablist" aria-label="{% t 'نوع المقارنة' 'Comparison type' %}" data-testid="compare-kinds"></div>
+      <div class="cm-row">
+        <label class="cm-add"><span>{% t "أضف عنصراً للمقارنة (حتى 5)" "Add an item (up to 5)" %}</span>
+          <select class="form-select" id="cmpPick" data-testid="compare-select"><option value="">{% t "— اختر —" "— choose —" %}</option></select></label>
+        <div class="cm-quick" id="cmQuick">
+          <button type="button" class="btn btn-soft btn-sm" data-q="2">{% t "أكبر 2" "Top 2" %}</button>
+          <button type="button" class="btn btn-soft btn-sm" data-q="3">{% t "أكبر 3" "Top 3" %}</button>
+          <button type="button" class="btn btn-soft btn-sm" data-q="5">{% t "أكبر 5" "Top 5" %}</button>
+          <button type="button" class="btn btn-soft btn-sm" data-q="0"><i class="bi bi-x-lg"></i> {% t "مسح" "Clear" %}</button>
+        </div>
+        <div class="cm-period">
+          <label>{% t "من" "From" %}<select class="form-select form-select-sm" id="cmFrom" data-testid="compare-from"></select></label>
+          <label>{% t "إلى" "To" %}<select class="form-select form-select-sm" id="cmTo" data-testid="compare-to"></select></label>
+        </div>
+      </div>
+      <div class="cm-chips" id="cmpChips" data-testid="compare-chips"></div>
+      <div class="cm-actions">
+        <span class="cm-note" id="cmNote"></span>
+        <button type="button" class="btn btn-sm cm-btn-xls" id="cmXls" data-testid="compare-xls"><i class="bi bi-file-earmark-excel"></i> {% t "تصدير Excel" "Export Excel" %}</button>
+        <button type="button" class="btn btn-soft btn-sm" id="cmCsv"><i class="bi bi-filetype-csv"></i> CSV</button>
+        <button type="button" class="btn btn-soft btn-sm" id="cmLink"><i class="bi bi-link-45deg"></i> {% t "نسخ الرابط" "Copy link" %}</button>
+        <button type="button" class="btn btn-sm cm-btn-print" data-print><i class="bi bi-printer"></i> {% t "طباعة / PDF" "Print / PDF" %}</button>
+      </div>
+    </div>
+
+    <div class="cm-empty card-x" id="cmEmpty" hidden><i class="bi bi-arrow-left-right"></i><p>{% t "أضف عنصرين أو أكثر لبدء المقارنة" "Add two or more items to start comparing" %}</p></div>
+
+    <div id="cmBody">
+      <div class="cm-tabs" role="tablist" id="cmTabs" data-testid="compare-tabs">
+        <button type="button" role="tab" class="c-teal active" data-pane="charts" aria-selected="true"><i class="bi bi-bar-chart-line"></i><span><b>{% t "الأشكال" "Charts" %}</b><small>{% t "8 أشكال مقارنة" "8 comparison charts" %}</small></span></button>
+        <button type="button" role="tab" class="c-gold" data-pane="glance" aria-selected="false"><i class="bi bi-card-checklist"></i><span><b>{% t "باختصار" "At a glance" %}</b><small>{% t "بطاقات وقراءة المقارنة" "Cards and reading" %}</small></span></button>
+        <button type="button" role="tab" class="c-navy" data-pane="tables" aria-selected="false"><i class="bi bi-table"></i><span><b>{% t "الجداول" "Tables" %}</b><small>{% t "المؤشرات والقيم السنوية" "Indicators and annual values" %}</small></span></button>
+        <span class="cm-tabs-sum" id="cmTabSum"></span>
+      </div>
+
+      <div class="cm-pane" data-pane="glance" role="tabpanel" hidden>
+      <h2 class="cm-h"><span>1</span>{% t "المقارنة باختصار" "At a glance" %} <small id="cmYearLbl"></small></h2>
+      <div class="cm-cards" id="cmCards" data-testid="compare-cards"></div>
+      <div class="cm-verdict card-x" id="cmVerdict" data-testid="compare-verdict"></div>
+      </div>
+
+      <div class="cm-pane" data-pane="charts" role="tabpanel">
+      <div class="cm-verdict-mini" id="cmLead"></div>
+      <h2 class="cm-h"><span>2</span>{% t "الأشكال المقارنة" "Comparison charts" %}</h2>
+      <div class="row g-4">
+        <div class="col-lg-8"><div class="card-x chart-card cm-card">
+          <div class="ch-head"><div><h3>{% t "التطور عبر الزمن" "Over time" %}</h3><p class="ch-sub" id="trSub"></p></div>
+            <div class="ch-tools"><div class="seg seg-sm" id="trMode" data-group="trMode"><button class="active" data-value="value">{% t "القيمة" "Value" %}</button><button data-value="index">{% t "مؤشر 100" "Index 100" %}</button><button data-value="share">{% t "الحصة %" "Share %" %}</button></div>
+              <button class="tool-btn" data-cpng="cmTrend" title="PNG"><i class="bi bi-image"></i></button></div></div>
+          <div id="cmTrend" class="chart lg" data-testid="compare-trend"></div></div></div>
+        <div class="col-lg-4"><div class="card-x chart-card cm-card">
+          <div class="ch-head"><div><h3 id="snapTitle"></h3><p class="ch-sub">{% t "الحجم ونسبته إلى الأكبر" "Size and ratio to the largest" %}</p></div><div class="ch-tools"><button class="tool-btn" data-cpng="cmSnap" title="PNG"><i class="bi bi-image"></i></button></div></div>
+          <div id="cmSnap" class="chart lg" data-testid="compare-snap"></div></div></div>
+
+        <div class="col-lg-6"><div class="card-x chart-card cm-card">
+          <div class="ch-head"><div><h3>{% t "النمو السنوي" "Annual growth" %}</h3><p class="ch-sub">{% t "نسبة التغير عن السنة السابقة" "Change on the previous year" %}</p></div><div class="ch-tools"><button class="tool-btn" data-cpng="cmGrowth" title="PNG"><i class="bi bi-image"></i></button></div></div>
+          <div id="cmGrowth" class="chart" data-testid="compare-growth"></div></div></div>
+        <div class="col-lg-6"><div class="card-x chart-card cm-card">
+          <div class="ch-head"><div><h3 id="gapTitle">{% t "الفجوة بين أول عنصرين" "Gap between the first two" %}</h3><p class="ch-sub" id="gapSub"></p></div><div class="ch-tools"><button class="tool-btn" data-cpng="cmGap" title="PNG"><i class="bi bi-image"></i></button></div></div>
+          <div id="cmGap" class="chart" data-testid="compare-gap"></div></div></div>
+
+        <div class="col-lg-6" id="mixCol"><div class="card-x chart-card cm-card">
+          <div class="ch-head"><div><h3>{% t "هيكل الإنفاق: جارية ورأسمالية" "Spending mix: current and capital" %}</h3><p class="ch-sub" id="mixSub"></p></div><div class="ch-tools"><button class="tool-btn" data-cpng="cmMix" title="PNG"><i class="bi bi-image"></i></button></div></div>
+          <div id="cmMix" class="chart" data-testid="compare-mix"></div></div></div>
+        <div class="col-lg-6"><div class="card-x chart-card cm-card">
+          <div class="ch-head"><div><h3>{% t "الترتيب بين النظراء" "Rank among peers" %}</h3><p class="ch-sub" id="rankSub"></p></div><div class="ch-tools"><button class="tool-btn" data-cpng="cmRank" title="PNG"><i class="bi bi-image"></i></button></div></div>
+          <div id="cmRank" class="chart" data-testid="compare-rank"></div></div></div>
+
+        <div class="col-lg-6"><div class="card-x chart-card cm-card">
+          <div class="ch-head"><div><h3>{% t "بصمة المؤشرات" "Indicator profile" %}</h3><p class="ch-sub">{% t "كل مؤشر من 0 إلى 100 نسبةً إلى أعلى قيمة بين العناصر" "Each indicator 0–100, relative to the highest item" %}</p></div><div class="ch-tools"><button class="tool-btn" data-cpng="cmRadar" title="PNG"><i class="bi bi-image"></i></button></div></div>
+          <div id="cmRadar" class="chart" data-testid="compare-radar"></div></div></div>
+        <div class="col-lg-6"><div class="card-x chart-card cm-card">
+          <div class="ch-head"><div><h3>{% t "المجموع والمتوسط خلال الفترة" "Total and average over the period" %}</h3><p class="ch-sub" id="cumSub"></p></div><div class="ch-tools"><button class="tool-btn" data-cpng="cmCum" title="PNG"><i class="bi bi-image"></i></button></div></div>
+          <div id="cmCum" class="chart" data-testid="compare-cum"></div></div></div>
+      </div>
+
+      </div>
+
+      <div class="cm-pane" data-pane="tables" role="tabpanel" hidden>
+      <h2 class="cm-h"><span>3</span>{% t "جداول المقارنة" "Comparison tables" %}</h2>
+      <div class="card-x card-pad mb-4">
+        <div class="ch-head"><div><h3>{% t "مصفوفة المؤشرات" "Indicator matrix" %}</h3><p class="ch-sub">{% t "الأعلى في كل مؤشر مميّز بالذهبي" "The highest in each indicator is marked in gold" %}</p></div></div>
+        <div class="et-table-wrap"><table class="et-table cm-matrix" id="cmMatrix" data-testid="compare-matrix"><thead></thead><tbody></tbody></table></div>
+      </div>
+      <div class="card-x card-pad">
+        <div class="ch-head"><div><h3>{% t "القيم السنوية" "Annual values" %}</h3><p class="ch-sub">{% t "مع نسبة التغير عن السنة السابقة · * أرقام مقدرة" "With change on the previous year · * estimated figures" %}</p></div></div>
+        <div class="et-table-wrap"><table class="et-table cmp-table" id="cmpTable" data-testid="compare-table"><thead></thead><tbody></tbody></table></div>
+        <div class="cm-notes" id="cmpNotes"></div>
+        <p class="src-note mt-2"><i class="bi bi-info-circle"></i>{% t "المصدر: قوانين الموازنة العامة وبياناتها المنشورة — دائرة الموازنة العامة." "Source: general budget laws and their published data — General Budget Department." %}</p>
+      </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script src="{% vstatic 'js/gbx.js' %}"></script>
+<script src="{% vstatic 'js/compare.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "الصفحة غير موجودة" "Page not found" %}{% endblock %}
+{% block content %}
+<section class="section"><div class="container text-center py-5" style="max-width:640px">
+  <div class="display-1 fw-800 text-teal">404</div>
+  <h1 class="h3 mt-2">{% t "عذراً، الصفحة المطلوبة غير موجودة" "Sorry, this page could not be found" %}</h1>
+  <p class="text-ink-3">{% t "ربما نُقلت الصفحة أو تغيّر رابطها. جرّب البحث أو العودة إلى الرئيسية." "It may have moved or its address changed. Try searching or go back home." %}</p>
+  <form action="/{{ LANG }}/search/" class="input-group my-4"><input class="form-control" name="q" placeholder="{% t 'ابحث في الموقع' 'Search the site' %}"><button class="btn btn-primary">{% t "بحث" "Search" %}</button></form>
+  <a class="btn btn-soft" href="/{{ LANG }}/"><i class="bi bi-house"></i> {% t "الرئيسية" "Home" %}</a>
+</div></section>
+{% endblock %}

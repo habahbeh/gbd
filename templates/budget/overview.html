@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "نظرة شاملة على الموازنة" "Budget overview" %} {{ year }}{% endblock %}
+{% block content %}
+{% t "نظرة شاملة على الموازنة العامة" "General Budget overview" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 icon="bi-speedometer2" c1=tx1 c1u="/"|add:LANG|add:"/budget/" tools=1 %}
+{% include "partials/dash_nav.html" with active="overview" %}
+<section class="section-sm">
+  <div class="container">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h4 m-0">{% t "المؤشرات الرئيسية لعام" "Key indicators for" %} <span class="text-teal" data-testid="page-year">{{ year }}</span></h2>
+      {% if kpi.total_exp.type %}<span class="badge-type {{ kpi.total_exp.type }}">{{ kpi.total_exp.type|vtype }}</span>{% endif %}</div>
+    <div class="row g-3">
+      <div class="col-6 col-xl-2 col-lg-4">{% include "partials/kpi.html" with k=kpi.total_revenue key="total_revenue" icon="bi-cash-stack" %}</div>
+      <div class="col-6 col-xl-2 col-lg-4">{% include "partials/kpi.html" with k=kpi.total_exp key="total_exp" icon="bi-wallet2" %}</div>
+      <div class="col-6 col-xl-2 col-lg-4">{% include "partials/kpi.html" with k=kpi.deficit_after key="deficit_after" icon="bi-graph-down-arrow" cls="k-red" neg=1 %}</div>
+      <div class="col-6 col-xl-2 col-lg-4"><div class="card-x kpi k-gold" data-testid="kpi-deficit_gdp"><div class="l"><i class="bi bi-percent text-teal"></i>{% t "العجز إلى الناتج" "Deficit to GDP" %}</div><div class="v num">{{ kpi.deficit_after_gdp.value|absval|pct }}</div><div class="meta">{% t "بعد المنح" "after grants" %}</div></div></div>
+      <div class="col-6 col-xl-2 col-lg-4">{% include "partials/kpi.html" with k=kpi.domestic_revenue key="domestic_revenue" icon="bi-house-check" %}</div>
+      <div class="col-6 col-xl-2 col-lg-4">{% include "partials/kpi.html" with k=kpi.interest key="interest" icon="bi-bank2" %}</div>
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-8"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "التطور عبر السنوات" "Trend over the years" %}</h3><p class="ch-sub">{% t "اختر المؤشر" "Pick an indicator" %}</p></div>
+          <div class="ch-tools"><div class="seg" data-group="trend" id="trendSeg" role="group">
+            <button class="active" data-value="rev_exp" aria-pressed="true">{% t "الإيرادات والنفقات" "Revenue & spending" %}</button>
+            <button data-value="deficit">{% t "العجز" "Deficit" %}</button>
+            <button data-value="cur_cap">{% t "جارية ورأسمالية" "Current & capital" %}</button>
+            <button data-value="rev_mix">{% t "مكونات الإيرادات" "Revenue mix" %}</button></div>
+            <button class="tool-btn" data-png="#trendChart" data-name="trend" title="PNG"><i class="bi bi-image"></i></button>
+            <button class="tool-btn" id="trendCsv" title="CSV"><i class="bi bi-filetype-csv"></i></button></div></div>
+        <div id="trendChart" class="chart lg" aria-label="{% t 'رسم التطور عبر السنوات' 'Trend chart' %}"></div>
+        <div class="src-note"><i class="bi bi-info-circle"></i>{% t "الأعمدة المخططة: أرقام مقدرة أو معاد تقديرها أو تأشيرية." "Hatched bars: estimated, re-estimated or indicative figures." %}</div>
+      </div></div>
+      <div class="col-lg-4"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "العجز كنسبة من الناتج" "Deficit as % of GDP" %}</h3><p class="ch-sub">{{ year }}</p></div></div>
+        <div class="dg-head">
+          <div class="dg-big"><b class="num" data-testid="deficit-gdp">{{ kpi.deficit_after_gdp.value|absval|pct }}</b><span>{% t "من الناتج المحلي · بعد المنح" "of GDP · after grants" %}</span></div>
+          <span class="dg-chg" id="dgChg" hidden></span>
+        </div>
+        <div id="gdpGauge" class="chart dg-chart" data-testid="deficit-path" aria-label="{% t 'مسار العجز كنسبة من الناتج عبر السنوات' 'Deficit to GDP over the years' %}"></div>
+        <div class="dg-legend">
+          <div class="dg-li after"><i></i><span>{% t "بعد المنح" "After grants" %}</span><b class="num">{{ kpi.deficit_after_gdp.value|absval|pct }}</b></div>
+          <div class="dg-li before"><i></i><span>{% t "قبل المنح" "Before grants" %}</span><b class="num">{{ kpi.deficit_before_gdp.value|absval|pct }}</b></div>
+          <div class="dg-li grants"><i></i><span>{% t "أثر المنح" "Effect of grants" %}</span><b class="num" id="dgGr">—</b></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="card-x chart-card">
+      <div class="ch-head"><div><h3>{% t "تدفق الأموال في الموازنة" "How money flows through the budget" %} {{ year }}</h3><p class="ch-sub">{% t "من مصادر الإيرادات والاقتراض إلى أوجه الإنفاق" "From revenue sources and borrowing to spending" %}</p></div>
+        <div class="ch-tools"><button class="tool-btn" data-png="#sankey" data-name="budget-flow"><i class="bi bi-image"></i></button></div></div>
+      <div id="sankey" class="chart xl" style="height:460px"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="card-x chart-card mb-4">
+      <div class="ch-head"><div><h3>{% t "ميزان التمويل" "Financing balance" %} <span id="finYear2"></span></h3><p class="ch-sub">{% t "ما تحتاجه الخزينة (العجز وأقساط القروض) مقابل مصادر تغطيته — المجموعان متساويان" "What the Treasury needs (deficit and repayments) against how it is covered — the two totals match" %}</p></div></div>
+      <div id="finBal" class="chart" style="height:230px" data-testid="financing-balance"></div>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-6"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "مصادر التمويل" "Financing sources" %} <span id="finYear"></span></h3><p class="ch-sub">{% t "كيف يُموَّل العجز وتُسدّد القروض" "How the deficit and debt repayments are financed" %}</p></div></div>
+        <ol id="finSrc" class="fin-list" data-testid="fin-sources"></ol>
+      </div></div>
+      <div class="col-lg-6"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "استخدامات التمويل" "Uses of financing" %}</h3><p class="ch-sub">{% t "العجز وأقساط القروض" "Deficit and loan repayments" %}</p></div></div>
+        <ol id="finUse" class="fin-list" data-testid="fin-uses"></ol>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section-sm pb-5">
+  <div class="container">
+    <div class="card-x card-pad">
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-3"><h3 class="h5 m-0">{% t "خلاصة الموازنة العامة عبر السنوات" "General Budget summary by year" %}</h3>
+        <span class="small text-ink-3" id="sumUnit">({% t "مليون دينار" "JOD million" %})</span>
+        <div class="ms-auto d-flex flex-wrap gap-2 align-items-center">
+          <div class="seg" data-group="sumview" id="sumView" role="group" aria-label="{% t 'طريقة العرض' 'View' %}">
+            <button class="active" data-value="table" aria-pressed="true"><i class="bi bi-table"></i> {% t "جدول" "Table" %}</button>
+            <button data-value="heat" aria-pressed="false" data-testid="sum-heat-btn"><i class="bi bi-grid-3x3-gap"></i> {% t "خريطة التغير" "Change map" %}</button>
+          </div>
+          <button class="btn btn-soft btn-sm" id="sumCsv"><i class="bi bi-download"></i> CSV</button>
+        </div></div>
+      <div id="sumTableBox">
+        <div class="sum-pager">
+          <button type="button" class="tool-btn" id="sumPrev" aria-label="{% t 'سنوات أقدم' 'Earlier years' %}"><i class="bi bi-chevron-right flip"></i></button>
+          <span id="sumRange" class="fw-bold"></span>
+          <button type="button" class="tool-btn" id="sumNext" aria-label="{% t 'سنوات أحدث' 'Later years' %}"><i class="bi bi-chevron-left flip"></i></button>
+          <span class="small text-ink-3 ms-2"><span class="sum-est-dot"></span> {% t "مقدر أو معاد تقديره" "Estimate / re-estimate" %}</span>
+        </div>
+        <table class="table-x sum-table" id="sumTable" data-testid="summary-table"><thead></thead><tbody></tbody></table>
+      </div>
+      <div id="sumHeatBox" hidden>
+        <p class="small text-ink-3 mb-2">{% t "كل خلية تعرض القيمة، ولونها يبيّن نسبة التغير عن السنة السابقة: الأخضر زيادة والأحمر انخفاض." "Each cell shows the value; its colour shows the change from the previous year: green up, red down." %}</p>
+        <div id="sumHeat" class="chart" style="height:560px" data-testid="summary-heatmap"></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var YEAR = {{ year }}, kpi = {{ kpi|to_json }}, T = GBD.T, EN = GBD.LANG === 'en';
+  var teal = GBD.css('--teal-600'), gold = GBD.css('--gold-500'), navy = '#34497a', red = '#b5443d';
+  var SUM;
+  function pick(k, years) { var m = {}; (SUM.series[k] || []).forEach(function (r) { m[r.year] = r; }); return years.map(function (y) { return m[y] ? { value: m[y].value, type: m[y].type } : null; }); }
+  function firstEst(years) { var s = SUM.series.total_exp || []; for (var i = 0; i < years.length; i++) { var r = s.find(function (x) { return x.year === years[i]; }); if (r && r.type !== 'actual') return years[i]; } }
+  var modes = {
+    rev_exp: function (y) { return [{ name: SUM.names.total_revenue, data: pick('total_revenue', y), color: teal }, { name: SUM.names.total_exp, data: pick('total_exp', y), color: navy }]; },
+    deficit: function (y) { return [{ name: SUM.names.deficit_after, data: pick('deficit_after', y), color: red }, { name: SUM.names.deficit_before, data: pick('deficit_before', y), color: gold, type: 'line' }]; },
+    cur_cap: function (y) { return [{ name: SUM.names.current_exp, data: pick('current_exp', y), color: navy, stack: 's' }, { name: SUM.names.capital_exp, data: pick('capital_exp', y), color: gold, stack: 's' }]; },
+    rev_mix: function (y) { return [{ name: SUM.names.tax_revenue, data: pick('tax_revenue', y), color: teal, stack: 'r' }, { name: SUM.names.nontax_revenue, data: pick('nontax_revenue', y), color: gold, stack: 'r' }, { name: SUM.names.grants, data: pick('grants', y), color: navy, stack: 'r' }]; }
+  };
+  var mode = 'rev_exp';
+  function draw() { var y = SUM.years; GBD.trend('#trendChart', { years: y, estimateFrom: firstEst(y), series: modes[mode](y), zoom: true }); }
+  document.getElementById('trendSeg').addEventListener('seg:change', function (e) { mode = e.detail; draw(); });
+
+  GBD.api('summary').then(function (d) {
+    SUM = d; draw();
+    // summary table: fixed width, a window of years + trend sparkline (no scrolling)
+    var keys = ['total_revenue', 'domestic_revenue', 'tax_revenue', 'nontax_revenue', 'grants', 'total_exp', 'current_exp', 'capital_exp', 'interest', 'pensions', 'deficit_after', 'deficit_after_gdp'];
+    var years = d.years, M = {};
+    keys.forEach(function (k) { M[k] = {}; (d.series[k] || []).forEach(function (r) { M[k][r.year] = r; }); });
+    var isPct = function (k) { return k.indexOf('_gdp') > 0; };
+    var fmt = function (k, v) { return isPct(k) ? v.toFixed(1) + '%' : (v / 1e6).toLocaleString('en-US', { maximumFractionDigits: 0 }); };
+    var W = function () { var w = document.getElementById('sumTableBox').clientWidth; return w < 480 ? 2 : w < 760 ? 3 : w < 1000 ? 5 : 6; };
+    var end = Math.min(years.indexOf(YEAR) >= 0 ? years.indexOf(YEAR) + 1 : years.length, years.length);
+    function spark(k) {
+      var pts = years.map(function (y) { return M[k][y] ? M[k][y].value : null; });
+      var vals = pts.filter(function (v) { return v !== null; }); if (vals.length < 2) return '';
+      var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), w = 120, h = 30, n = years.length - 1;
+      var xy = pts.map(function (v, i) { return v === null ? null : [(GBD.RTL ? n - i : i) / n * w, h - 3 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * (h - 6)]; });
+      var line = xy.filter(Boolean).map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+      var s0 = end - W(), x1 = (GBD.RTL ? n - (end - 1) : s0) / n * w, x2 = (GBD.RTL ? n - s0 : end - 1) / n * w;
+      var last = xy[end - 1];
+      return '<svg viewBox="-3 0 ' + (w + 6) + ' ' + h + '" width="100%" height="' + h + '" aria-hidden="true"><rect x="' + Math.min(x1, x2) + '" y="0" width="' + Math.abs(x2 - x1) + '" height="' + h + '" rx="4" fill="var(--teal-100)"/>' +
+        '<polyline points="' + line + '" fill="none" stroke="var(--teal-600)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+        (last ? '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="3.2" fill="var(--gold-500)"/>' : '') + '</svg>';
+    }
+    function drawTable() {
+      var w = W(); end = Math.max(w, Math.min(end, years.length));
+      var ys = years.slice(end - w, end);
+      document.getElementById('sumRange').textContent = ys[0] + ' – ' + ys[ys.length - 1];
+      document.getElementById('sumPrev').disabled = end - w <= 0; document.getElementById('sumNext').disabled = end >= years.length;
+      var tbl = document.getElementById('sumTable');
+      tbl.tHead.innerHTML = '<tr><th class="nm">' + T.name + '</th>' + ys.map(function (y) { return '<th class="r">' + y + '</th>'; }).join('') +
+        '<th class="r">' + (EN ? 'Change' : 'التغير') + '</th><th class="sp">' + (EN ? 'Trend ' : 'الاتجاه ') + years[0] + '–' + years[years.length - 1] + '</th></tr>';
+      tbl.tBodies[0].innerHTML = keys.map(function (k) {
+        var last = M[k][ys[ys.length - 1]], prev = M[k][ys[ys.length - 2]];
+        var ch = last && prev && prev.value ? (last.value - prev.value) / Math.abs(prev.value) * 100 : null;
+        if (isPct(k) && last && prev) ch = last.value - prev.value;
+        var chCell = ch === null ? '<td class="r text-ink-3">—</td>' : '<td class="r"><span class="chg ' + (ch >= 0 ? 'up' : 'down') + '">' + (ch >= 0 ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + (isPct(k) ? ' ' + (EN ? 'pt' : 'نقطة') : '%') + '</span></td>';
+        return '<tr data-key="' + k + '"><td class="nm fw-semibold">' + d.names[k] + '</td>' + ys.map(function (y) {
+          var r = M[k][y]; if (!r || r.value === null) return '<td class="r text-ink-3">—</td>';
+          return '<td class="r' + (r.type !== 'actual' ? ' est' : '') + '" title="' + (T[r.type] || '') + '">' + fmt(k, r.value) + '</td>';
+        }).join('') + chCell + '<td class="sp">' + spark(k) + '</td></tr>';
+      }).join('');
+    }
+    document.getElementById('sumPrev').onclick = function () { end = Math.max(W(), end - W()); drawTable(); };
+    document.getElementById('sumNext').onclick = function () { end = Math.min(years.length, end + W()); drawTable(); };
+    var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(drawTable, 150); });
+    drawTable();
+
+    // second view: heat map of the year-on-year change
+    function drawHeat() {
+      var el = document.getElementById('sumHeat'), narrow = el.clientWidth < 700;
+      var ys = narrow ? years.slice(-6) : years, data = [];
+      keys.forEach(function (k, yi) { ys.forEach(function (y, xi) {
+        var r = M[k][y], p = M[k][y - 1]; if (!r || r.value === null) return;
+        var ch = p && p.value ? (isPct(k) ? r.value - p.value : (r.value - p.value) / Math.abs(p.value) * 100) : 0;
+        data.push({ value: [xi, keys.length - 1 - yi, Math.max(-25, Math.min(25, ch))], raw: r.value, ch: ch, k: k, type: r.type });
+      }); });
+      el.style.height = (keys.length * (narrow ? 44 : 42) + 90) + 'px';
+      var inst = echarts.getInstanceByDom(el) || echarts.init(el);
+      var f = GBD.css('--font');
+      inst.setOption({
+        textStyle: { fontFamily: f },
+        tooltip: { confine: true, formatter: function (p) { var x = p.data; return '<b>' + d.names[x.k] + ' — ' + ys[x.value[0]] + '</b><br>' + (isPct(x.k) ? x.raw.toFixed(1) + '%' : GBDfmt.money(x.raw)) + '<br>' + (x.ch >= 0 ? '▲ ' : '▼ ') + Math.abs(x.ch).toFixed(1) + (isPct(x.k) ? (EN ? ' pt' : ' نقطة') : '%') + ' ' + (EN ? 'vs previous year' : 'عن السنة السابقة'); } },
+        grid: { top: 10, bottom: 60, left: GBD.RTL ? 10 : (narrow ? 120 : 190), right: GBD.RTL ? (narrow ? 120 : 190) : 10 },
+        xAxis: { type: 'category', data: ys.map(String), inverse: GBD.RTL, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { fontFamily: f, fontWeight: 700, color: GBD.css('--ink-2') } },
+        yAxis: { type: 'category', data: keys.slice().reverse().map(function (k) { return d.names[k]; }), position: GBD.RTL ? 'right' : 'left', axisTick: { show: false }, axisLine: { show: false },
+          axisLabel: { fontFamily: f, color: GBD.css('--ink'), fontSize: 12, width: narrow ? 110 : 180, overflow: 'break' } },
+        visualMap: { type: 'piecewise', dimension: 2, orient: 'horizontal', left: 'center', bottom: 0, itemGap: 10, textStyle: { fontFamily: f, color: GBD.css('--ink-2') },
+          pieces: [{ lt: -5, color: '#c0504a', label: EN ? '< −5%' : 'انخفاض أكثر من 5%' }, { gte: -5, lt: 0, color: '#eeb8b2', label: EN ? '−5% to 0' : 'انخفاض حتى 5%' },
+                   { gte: 0, lt: 5, color: '#b9e0cb', label: EN ? '0 to 5%' : 'زيادة حتى 5%' }, { gte: 5, color: '#2f8a5b', label: EN ? '> 5%' : 'زيادة أكثر من 5%' }] },
+        series: [{ type: 'heatmap', data: data, itemStyle: { borderColor: GBD.css('--surface') || '#fff', borderWidth: 3, borderRadius: 6 },
+          label: { show: true, fontFamily: f, fontSize: narrow ? 10.5 : 11, fontWeight: 700, color: '#10223a',
+            formatter: function (p) { var x = p.data; return isPct(x.k) ? x.raw.toFixed(1) + '%' : (Math.abs(x.raw) >= 1e9 ? (x.raw / 1e9).toFixed(2) : (x.raw / 1e6).toFixed(0)); } },
+          emphasis: { itemStyle: { borderColor: GBD.css('--gold-500'), borderWidth: 2 } } }]
+      }, true);
+      document.getElementById('sumUnit').textContent = EN ? '(cells: JOD bn; below 1 bn in JOD m)' : '(الخلايا بالمليار دينار، وما دون المليار بالمليون)';
+    }
+    document.getElementById('sumView').addEventListener('seg:change', function (e) {
+      var heat = e.detail === 'heat';
+      document.getElementById('sumTableBox').hidden = heat; document.getElementById('sumHeatBox').hidden = !heat;
+      if (heat) drawHeat(); else document.getElementById('sumUnit').textContent = EN ? '(JOD million)' : '(مليون دينار)';
+    });
+    function rows() { var out = [[T.name].concat(years)]; keys.forEach(function (k) { var m = {}; (d.series[k] || []).forEach(function (r) { m[r.year] = r; }); out.push([d.names[k]].concat(years.map(function (y) { return m[y] ? m[y].value : ''; }))); }); return out; }
+    document.getElementById('sumCsv').onclick = function () { GBD.exportCsv(rows(), 'gbd-summary'); };
+    document.getElementById('trendCsv').onclick = function () { GBD.exportCsv(rows(), 'gbd-trend'); };
+  });
+
+  // deficit path: after-grants area, before-grants dashed line, the gap between them = effect of grants; the selected year is pinned
+  GBD.api('summary').then(function (d) {
+    function ser(k) { var m = {}; (d.series[k] || []).forEach(function (r) { if (r.value !== null) m[r.year] = Math.abs(r.value); }); return m; }
+    var A = ser('deficit_after_gdp'), B = ser('deficit_before_gdp');
+    var ys = Object.keys(A).map(Number).filter(function (y) { return B[y] !== undefined; }).sort(function (a, b) { return a - b; });
+    if (!ys.length) return;
+    var i = ys.indexOf(YEAR); if (i < 0) i = ys.length - 1;
+    var y0 = ys[i], prev = ys[i - 1];
+    document.getElementById('dgGr').textContent = (B[y0] - A[y0]).toFixed(1) + (EN ? ' pts' : ' نقطة');
+    if (prev !== undefined) {
+      var dlt = A[y0] - A[prev], el = document.getElementById('dgChg');
+      el.hidden = false; el.className = 'dg-chg ' + (dlt <= 0 ? 'good' : 'bad');
+      el.innerHTML = '<i class="bi bi-arrow-' + (dlt <= 0 ? 'down' : 'up') + '-short"></i>' + Math.abs(dlt).toFixed(1) + (EN ? ' pts vs ' : ' نقطة عن ') + prev;
+    }
+    GBD.mount('#gdpGauge', function (b) {
+      return GBD.merge(b, { legend: { show: false }, grid: { top: 26, left: 6, right: 6, bottom: 4, containLabel: true },
+        tooltip: { trigger: 'axis', formatter: function (p) { var y = +p[0].axisValue; return '<b>' + y + '</b>' + GBD.tipRow(gold, EN ? 'After grants' : 'بعد المنح', A[y].toFixed(1) + '%') + GBD.tipRow(navy, EN ? 'Before grants' : 'قبل المنح', B[y].toFixed(1) + '%'); } },
+        xAxis: GBD.merge(GBD.axisCommon(b), { type: 'category', boundaryGap: false, inverse: GBD.RTL, data: ys.map(String), axisLabel: { interval: function (k) { return k === i || k === 0 || k === ys.length - 1; }, fontSize: 10.5, alignMinLabel: GBD.RTL ? 'right' : 'left', alignMaxLabel: GBD.RTL ? 'left' : 'right' } }),
+        yAxis: GBD.merge(GBD.axisCommon(b), { type: 'value', position: GBD.RTL ? 'right' : 'left', splitNumber: 3, axisLabel: { formatter: '{value}%', fontSize: 10.5 } }),
+        series: [
+          { type: 'line', name: 'before', data: ys.map(function (y) { return B[y]; }), smooth: .25, symbol: 'none', lineStyle: { color: navy, width: 1.6, type: [5, 4] }, z: 2 },
+          { type: 'line', name: 'after', data: ys.map(function (y) { return A[y]; }), smooth: .25, showSymbol: false, symbolSize: 7, lineStyle: { color: gold, width: 2.6 },
+            areaStyle: { color: gold, opacity: .16 }, itemStyle: { color: gold }, z: 3,
+            markLine: { silent: true, symbol: 'none', label: { show: false }, lineStyle: { color: b._ink3, type: 'dotted', width: 1 }, data: [{ xAxis: String(y0) }] },
+            markPoint: { symbol: 'circle', symbolSize: 12, itemStyle: { color: gold, borderColor: '#fff', borderWidth: 3 },
+              label: { show: true, position: 'top', distance: 8, formatter: A[y0].toFixed(1) + '%', color: '#fff', backgroundColor: gold, padding: [3, 7], borderRadius: 6, fontWeight: 800, fontSize: 11.5 },
+              data: [{ coord: [String(y0), A[y0]] }] } }
+        ] });
+    }, { values: false });
+  });
+
+  // sankey
+  function v(k) { return kpi[k] && kpi[k].value || 0; }
+  var BUD = EN ? 'General Budget' : 'الموازنة العامة', DEF = EN ? 'Deficit (borrowing)' : 'العجز (اقتراض)', OTH = EN ? 'Other current spending' : 'نفقات جارية أخرى';
+  var nodes = [{ name: kpi.tax_revenue.name, color: teal }, { name: kpi.nontax_revenue.name, color: '#14958f' }, { name: kpi.grants.name, color: '#2f7fb5' }, { name: DEF, color: red },
+    { name: BUD, color: '#1b2a4a' }, { name: kpi.current_exp.name, color: navy }, { name: kpi.capital_exp.name, color: gold, depth: 2 },
+    { name: kpi.interest.name, color: '#8a5a9e' }, { name: kpi.pensions.name, color: '#d0763a' }, { name: OTH, color: '#5f6f94' }];
+  var def = Math.max(0, v('total_exp') - v('total_revenue'));
+  var links = [{ source: kpi.tax_revenue.name, target: BUD, value: v('tax_revenue') }, { source: kpi.nontax_revenue.name, target: BUD, value: v('nontax_revenue') },
+    { source: kpi.grants.name, target: BUD, value: v('grants') }, { source: DEF, target: BUD, value: def },
+    { source: BUD, target: kpi.current_exp.name, value: v('current_exp') }, { source: BUD, target: kpi.capital_exp.name, value: v('capital_exp') },
+    { source: kpi.current_exp.name, target: kpi.interest.name, value: v('interest') }, { source: kpi.current_exp.name, target: kpi.pensions.name, value: v('pensions') },
+    { source: kpi.current_exp.name, target: OTH, value: Math.max(0, v('current_exp') - v('interest') - v('pensions')) }].filter(function (l) { return l.value > 0; });
+  GBD.sankey('#sankey', nodes, links);
+
+  // financing
+  GBD.api('financing', { year: YEAR }).then(function (d) {
+    document.getElementById('finYear').textContent = d.year;
+    document.getElementById('finYear2').textContent = d.year;
+    var src = (d.sources || []).filter(function (x) { return x.value > 0; }).sort(function (a, b) { return b.value - a.value; });
+    var use = (d.uses || []).filter(function (x) { return x.value > 0; }).sort(function (a, b) { return b.value - a.value; });
+    var SC = ['#0f7c7a', '#14958f', '#2367a8', '#5f8fc9', '#8fb8d8', '#5f6f94'], UC = ['#b5443d', '#c4622a', '#b88a1e', '#dcb44a', '#74489a', '#9b6dc4', '#1b2a4a', '#5f6f94'];
+    src.forEach(function (x, i) { x.color = SC[i % SC.length]; }); use.forEach(function (x, i) { x.color = UC[i % UC.length]; });
+    GBD.balance('#finBal', [{ name: EN ? 'Sources' : 'المصادر', items: src }, { name: EN ? 'Uses' : 'الاستخدامات', items: use }]);
+    /* ranked lists: full name, solid bar scaled to the largest item, amount and share aligned at the end, total at the bottom */
+    function esc(t) { var e = document.createElement('span'); e.textContent = t; return e.innerHTML; }
+    ['finSrc', 'finUse'].forEach(function (id, j) {
+      var it = j ? use : src, tot = it.reduce(function (a, x) { return a + x.value; }, 0) || 1, mx = it.length ? it[0].value : 1, ol = document.getElementById(id);
+      ol.innerHTML = it.map(function (x, i) {
+        var m = GBDfmt.money(x.value).split(' ');
+        return '<li style="--c:' + x.color + '"><span class="rk">' + (i + 1) + '</span><div class="bd"><div class="tl"><span class="n">' + esc(x.name) + '</span>' +
+          '<span class="v"><b class="num">' + m[0] + '</b> <small>' + (m[1] || '') + '</small><em dir="ltr">' + (x.value / tot * 100).toFixed(1) + '%</em></span></div>' +
+          '<div class="tr"><i data-w="' + (x.value / mx * 100).toFixed(2) + '"></i></div></div></li>';
+      }).join('') + '<li class="tot"><span class="n">' + (EN ? 'Total' : 'الإجمالي') + '</span><b class="num">' + GBDfmt.money(tot) + '</b></li>';
+      requestAnimationFrame(function () { setTimeout(function () { ol.querySelectorAll('.tr i').forEach(function (b) { b.style.width = b.dataset.w + '%'; }); }, 60); });
+    });
+  });
+})();
+</script>
+{% endblock %}

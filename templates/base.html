@@ -1,0 +1,260 @@
+{% load static gbd %}<!DOCTYPE html>
+<html lang="{{ LANG }}" dir="{% if IS_RTL %}rtl{% else %}ltr{% endif %}" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ site|tr:"name" }}{% endblock %} | {% t "دائرة الموازنة العامة" "General Budget Department" %}</title>
+  <meta name="description" content="{% block description %}{{ site|tr:'tagline' }}{% endblock %}">
+  <meta name="theme-color" content="#14213d">
+  <meta property="og:title" content="{% block og_title %}{{ site|tr:'name' }}{% endblock %}">
+  <meta property="og:description" content="{{ site|tr:'tagline' }}">
+  <meta property="og:image" content="{% static 'img/coat-of-arms.png' %}">
+  <meta property="og:locale" content="{% if IS_RTL %}ar_JO{% else %}en_US{% endif %}">
+  <link rel="icon" href="{% static 'img/coat-of-arms.png' %}">
+  <link rel="alternate" hreflang="ar" href="/ar{{ path_rest }}">
+  <link rel="alternate" hreflang="en" href="/en{{ path_rest }}">
+  <link rel="preload" href="{% static 'vendor/fonts/cairo/cairo-arabic.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <script nonce="{{ CSP_NONCE }}">/* apply saved preferences before first paint */(function(){try{var d=document.documentElement;d.setAttribute('data-theme',localStorage.getItem('gbd.theme')||'light');d.setAttribute('data-contrast',localStorage.getItem('gbd.contrast')||'normal');d.style.setProperty('--fs-scale',localStorage.getItem('gbd.fs')||'1');}catch(e){}})();</script>
+  {% if IS_RTL %}<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.rtl.min.css' %}">{% else %}<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">{% endif %}
+  <link rel="stylesheet" href="{% static 'vendor/icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% vstatic 'css/gbd.css' %}">
+  {% if request.GET.embed %}<meta name="robots" content="noindex"><base target="_blank">{% endif %}
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}{% if request.GET.embed %} is-embed{% endif %}"{% if request.GET.embed %} data-embed="{{ request.GET.embed }}"{% endif %}>
+<a class="skip-link" href="#main">{% t "انتقل إلى المحتوى" "Skip to content" %}</a>
+<div class="flag-strip" aria-hidden="true"></div>
+{# ---------- print letterhead (first printed page) ---------- #}
+<div class="print-head" aria-hidden="true">
+  <img src="{% static 'img/coat-of-arms.png' %}" alt="" width="58" height="62">
+  <div class="ph-org">
+    <span class="k">{% t "المملكة الأردنيـة الهاشميـة" "The Hashemite Kingdom of Jordan" %}</span>
+    <b>{{ site|tr:"name" }}</b>
+    <span class="m">{% t "وزارة المالية" "Ministry of Finance" %}</span>
+  </div>
+  <div class="ph-meta">
+    <span>{% t "وثيقة صادرة عن البوابة الرسمية" "Issued from the official portal" %}</span>
+    <span dir="ltr">www.gbd.gov.jo</span>
+    <span>{% t "تاريخ الطباعة" "Printed on" %}: <b class="num" dir="ltr">{% now "d/m/Y" %}</b></span>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="container">
+    <span class="d-flex align-items-center gap-2"><i class="bi bi-shield-check text-warning"></i>{% t "الموقع الرسمي — المملكة الأردنية الهاشمية" "Official website — The Hashemite Kingdom of Jordan" %}</span>
+    <span class="sep hide-xs d-none d-md-block"></span>
+    <span class="hide-xs d-none d-md-inline" id="todayDate"></span>
+    <div class="ms-auto d-flex align-items-center gap-1">
+      <div class="d-none d-sm-flex align-items-center gap-1" role="group" aria-label="{% t 'أدوات الوصول' 'Accessibility tools' %}">
+        <button class="tb-btn" data-pref="fs-" title="{% t 'تصغير الخط' 'Smaller text' %}" aria-label="{% t 'تصغير الخط' 'Smaller text' %}">A-</button>
+        <button class="tb-btn" data-pref="fs0" title="{% t 'الحجم الافتراضي' 'Default size' %}" aria-label="{% t 'الحجم الافتراضي' 'Default size' %}">A</button>
+        <button class="tb-btn" data-pref="fs+" title="{% t 'تكبير الخط' 'Larger text' %}" aria-label="{% t 'تكبير الخط' 'Larger text' %}">A+</button>
+        <span class="sep"></span>
+        <button class="tb-btn" data-pref="contrast" title="{% t 'تباين عالٍ' 'High contrast' %}" aria-label="{% t 'تباين عالٍ' 'High contrast' %}"><i class="bi bi-circle-half"></i></button>
+      </div>
+      <button class="tb-btn" data-pref="theme" title="{% t 'الوضع الليلي' 'Dark mode' %}" aria-label="{% t 'الوضع الليلي' 'Dark mode' %}"><i class="bi bi-moon-stars"></i></button>
+      <span class="sep"></span>
+      <form action="/i18n/set/" method="post" class="m-0">{% csrf_token %}
+        <input type="hidden" name="language" value="{{ OTHER_LANG }}"><input type="hidden" name="next" value="/{{ OTHER_LANG }}{{ path_rest }}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
+        <button class="tb-btn lang-pill" type="submit" lang="{{ OTHER_LANG }}" data-testid="lang-switch">{% if IS_RTL %}English{% else %}العربية{% endif %}</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% if site.announcement_ar %}
+<div class="announce">
+  <div class="container py-2 d-flex align-items-center gap-2 justify-content-center text-center">
+    <span class="badge-new">{% t "جديد" "New" %}</span>
+    <a href="{{ site.announcement_url|lpath }}">{{ site|tr:"announcement" }} <i class="bi bi-arrow-right flip small"></i></a>
+  </div>
+</div>
+{% endif %}
+
+<header class="site-header" id="top">
+  <div class="container position-relative">
+    <a class="brand" href="/{{ LANG }}/" aria-label="{{ site|tr:'name' }}">
+      <img src="{% static 'img/coat-of-arms.png' %}" alt="{% t 'شعار المملكة الأردنية الهاشمية' 'Coat of arms of Jordan' %}" width="58" height="62">
+      <span class="brand-divider d-none d-xl-block"></span>
+      <span class="brand-text">
+        <span class="k">{% t "المملكة الأردنيـة الهاشميـة" "The Hashemite Kingdom of Jordan" %}</span>
+        <span class="n">{{ site|tr:"name" }}</span>
+        <span class="m">{% t "وزارة المالية" "Ministry of Finance" %}</span>
+      </span>
+    </a>
+
+    <nav class="main-nav d-none d-xl-flex" aria-label="{% t 'القائمة الرئيسية' 'Main menu' %}">
+      {% for m in menu %}
+        {% if m.active_children %}
+        <div class="nav-item has-mega">
+          <a class="nav-link {% if active_menu == m.pk %}active{% endif %}" href="{{ m.href }}" aria-haspopup="true" aria-expanded="false">{{ m|tr:"title" }} <i class="bi bi-chevron-down chev"></i></a>
+          <div class="mega" role="menu">
+            <div class="container">
+              <div class="mega-inner">
+                <div class="mega-intro">
+                  <i class="bi {{ m.icon }} bi-bg"></i>
+                  <h3>{{ m|tr:"title" }}</h3>
+                  <p>{{ m|tr:"description" }}</p>
+                  {% if m.url != '#' %}<a href="{{ m.href }}" class="btn btn-gold btn-sm">{% t "استعرض القسم" "Explore section" %} <i class="bi bi-arrow-right flip"></i></a>{% endif %}
+                </div>
+                <div class="mega-links">
+                  {% for c in m.active_children %}
+                  <a class="mega-link" href="{{ c.href }}" role="menuitem" {% if c.is_external or c.new_tab %}target="_blank" rel="noopener"{% endif %}>
+                    <span class="ic"><i class="bi {{ c.icon|default:'bi-dot' }}"></i></span>
+                    <span><span class="t d-block">{{ c|tr:"title" }}</span>{% if c|tr:"description" %}<span class="d d-block">{{ c|tr:"description" }}</span>{% endif %}</span>
+                  </a>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="nav-item"><a class="nav-link {% if active_menu == m.pk or path_rest == m.url %}active{% endif %}" href="{{ m.href }}">{{ m|tr:"title" }}</a></div>
+        {% endif %}
+      {% endfor %}
+    </nav>
+
+    <div class="header-actions ms-auto ms-xl-2">
+      <button class="icon-btn" data-open-search aria-label="{% t 'بحث' 'Search' %}" title="{% t 'بحث (Ctrl+K)' 'Search (Ctrl+K)' %}"><i class="bi bi-search"></i></button>
+      <a class="btn-ask d-none d-xl-inline-flex" href="/{{ LANG }}/budget/ask" title="{% t 'اسأل الموازنة' 'Ask the Budget' %}"><i class="bi bi-stars"></i><span class="lbl">{% t "اسأل الموازنة" "Ask the Budget" %}</span></a>
+      <button class="icon-btn nav-toggle d-xl-none" data-bs-toggle="offcanvas" data-bs-target="#mobileNav" aria-label="{% t 'القائمة' 'Menu' %}"><i class="bi bi-list"></i></button>
+    </div>
+  </div>
+</header>
+
+<div class="offcanvas offcanvas-end mobile-nav" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel">
+  <div class="offcanvas-header">
+    <div class="d-flex align-items-center gap-2"><img src="{% static 'img/coat-of-arms.png' %}" alt="" height="40"><h5 class="offcanvas-title text-white m-0 fs-6" id="mobileNavLabel">{{ site|tr:"name" }}</h5></div>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="{% t 'إغلاق' 'Close' %}"></button>
+  </div>
+  <div class="offcanvas-body p-0">
+    <div class="p-3"><a class="btn-ask w-100 justify-content-center" href="/{{ LANG }}/budget/ask"><i class="bi bi-stars"></i>{% t "اسأل الموازنة" "Ask the Budget" %}</a></div>
+    <div class="accordion accordion-flush" id="mAcc">
+      {% for m in menu %}
+        {% if m.active_children %}
+        <div class="accordion-item">
+          <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m{{ forloop.counter }}"><i class="bi {{ m.icon }}"></i>{{ m|tr:"title" }}</button></h2>
+          <div id="m{{ forloop.counter }}" class="accordion-collapse collapse" data-bs-parent="#mAcc">
+            <div class="py-2">{% for c in m.active_children %}<a class="m-link" href="{{ c.href }}"><i class="bi {{ c.icon|default:'bi-dot' }}"></i>{{ c|tr:"title" }}</a>{% endfor %}</div>
+          </div>
+        </div>
+        {% else %}
+        <div class="accordion-item"><a class="m-link py-3 fw-semibold" href="{{ m.href }}"><i class="bi {{ m.icon }}"></i>{{ m|tr:"title" }}</a></div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="p-3 d-flex gap-2 flex-wrap">
+      <button class="btn btn-soft btn-sm" data-pref="fs+">A+</button><button class="btn btn-soft btn-sm" data-pref="fs-">A-</button>
+      <button class="btn btn-soft btn-sm" data-pref="contrast"><i class="bi bi-circle-half"></i></button>
+      <button class="btn btn-soft btn-sm" data-pref="theme"><i class="bi bi-moon-stars"></i></button>
+    </div>
+  </div>
+</div>
+
+<main id="main" tabindex="-1">
+  {% if messages %}<div class="container mt-3">{% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} rounded-x d-flex gap-2 align-items-center"><i class="bi bi-check-circle-fill"></i>{{ m }}</div>{% endfor %}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+{# ---------- print closing footer (last printed page) ---------- #}
+<div class="print-foot" aria-hidden="true">
+  <div class="pf-row">
+    <span><b>{% t "المصدر" "Source" %}:</b> {{ site|tr:"name" }} — {% t "وزارة المالية" "Ministry of Finance" %}</span>
+    <span dir="ltr">www.gbd.gov.jo{{ request.path }}</span>
+  </div>
+  <p>{% t "الأرقام الواردة مستخرجة من وثائق الموازنة العامة الرسمية. للاطلاع على أحدث نسخة يُرجى الرجوع إلى الموقع الإلكتروني للدائرة." "Figures are taken from the official General Budget documents. For the latest version please refer to the Department's website." %}</p>
+  <p class="pf-addr">{% t "عمّان – المملكة الأردنية الهاشمية · ص.ب 1860" "Amman – The Hashemite Kingdom of Jordan · P.O. Box 1860" %}</p>
+</div>
+
+<footer class="site-footer">
+  <div class="container py-5">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="footer-brand d-flex align-items-center gap-3 mb-3">
+          <img src="{% static 'img/coat-of-arms.png' %}" alt="" width="68" height="74">
+          <div><div class="text-white fw-bold fs-5">{{ site|tr:"name" }}</div><div class="small">{% t "وزارة المالية — المملكة الأردنية الهاشمية" "Ministry of Finance — Jordan" %}</div></div>
+        </div>
+        <p class="small mb-3" style="color:#9fabc4">{{ site|tr:"tagline" }}</p>
+        <div class="diamonds" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="social d-flex gap-2 mt-3">
+          {% if site.facebook %}<a href="{{ site.facebook }}" target="_blank" rel="noopener" aria-label="Facebook"><i class="bi bi-facebook"></i></a>{% endif %}
+          {% if site.x_twitter %}<a href="{{ site.x_twitter }}" target="_blank" rel="noopener" aria-label="X"><i class="bi bi-twitter-x"></i></a>{% endif %}
+          {% if site.youtube %}<a href="{{ site.youtube }}" target="_blank" rel="noopener" aria-label="YouTube"><i class="bi bi-youtube"></i></a>{% endif %}
+          <a href="mailto:{{ site.email }}" aria-label="Email"><i class="bi bi-envelope"></i></a>
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h5>{% t "الموازنة" "Budget" %}</h5>
+        <ul>
+          <li><a href="/{{ LANG }}/releases/law-min">{% t "قانون الموازنة العامة" "Budget Law" %}</a></li>
+          <li><a href="/{{ LANG }}/releases/draft-min">{% t "مشروع القانون" "Draft Law" %}</a></li>
+          <li><a href="/{{ LANG }}/citizen-guid">{% t "دليل المواطن" "Citizen's Guide" %}</a></li>
+          <li><a href="/{{ LANG }}/budget-speech">{% t "خطابات الموازنة" "Budget Speeches" %}</a></li>
+          <li><a href="/{{ LANG }}/circulars">{% t "بلاغات الموازنة" "Budget Circulars" %}</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h5>{% t "البيانات" "Data" %}</h5>
+        <ul>
+          <li><a href="/{{ LANG }}/budget/overview">{% t "نظرة عامة" "Overview" %}</a></li>
+          <li><a href="/{{ LANG }}/budget/expenditure">{% t "النفقات" "Expenditure" %}</a></li>
+          <li><a href="/{{ LANG }}/budget/revenue">{% t "الإيرادات" "Revenue" %}</a></li>
+          <li><a href="/{{ LANG }}/budget/governorates">{% t "المحافظات" "Governorates" %}</a></li>
+          <li><a href="/{{ LANG }}/budget/open-data">{% t "البيانات المفتوحة" "Open Data" %}</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-4">
+        <h5>{% t "تواصل معنا" "Contact us" %}</h5>
+        <ul class="footer-contact">
+          <li><i class="bi bi-geo-alt"></i><span>{{ site|tr:"address" }}<br>{{ site|tr:"po_box" }}</span></li>
+          <li><i class="bi bi-telephone"></i><a href="tel:{{ site.phone|cut:' ' }}" class="ltr-num">{{ site.phone }}</a></li>
+          <li><i class="bi bi-printer"></i><span class="ltr-num">{{ site.fax }}</span></li>
+          <li><i class="bi bi-envelope"></i><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
+          <li><i class="bi bi-clock"></i><span>{{ site|tr:"working_hours" }}</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="container py-3 d-flex flex-wrap gap-3 justify-content-between align-items-center">
+      <span>© {% now "Y" %} {{ site|tr:"name" }} — {% t "جميع الحقوق محفوظة" "All rights reserved" %}</span>
+      <span class="d-flex gap-3 flex-wrap">
+        <a href="/{{ LANG }}/terms-conditions">{% t "شروط الاستخدام والخصوصية" "Terms & Privacy" %}</a>
+        <a href="/{{ LANG }}/accessibility/">{% t "إمكانية الوصول" "Accessibility" %}</a>
+        <a href="/{{ LANG }}/sitemap">{% t "خارطة الموقع" "Sitemap" %}</a>
+        <a href="/{{ LANG }}/faq">{% t "أسئلة وأجوبة" "FAQ" %}</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<nav class="bottom-nav" aria-label="{% t 'تنقل سريع' 'Quick navigation' %}">
+  <a href="/{{ LANG }}/" class="{% if path_rest == '/' %}active{% endif %}"><i class="bi bi-house"></i>{% t "الرئيسية" "Home" %}</a>
+  <a href="/{{ LANG }}/budget/" class="{% if '/budget/' in path_rest and 'ask' not in path_rest %}active{% endif %}"><i class="bi bi-bar-chart-line"></i>{% t "البيانات" "Data" %}</a>
+  <a href="/{{ LANG }}/budget/ask" class="ask"><i class="bi bi-stars"></i>{% t "اسأل" "Ask" %}</a>
+  <a href="/{{ LANG }}/library/" class="{% if '/library' in path_rest %}active{% endif %}"><i class="bi bi-collection"></i>{% t "الإصدارات" "Library" %}</a>
+  <a href="#" data-bs-toggle="offcanvas" data-bs-target="#mobileNav"><i class="bi bi-grid"></i>{% t "المزيد" "More" %}</a>
+</nav>
+
+<div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="{% t 'بحث' 'Search' %}">
+  <div class="search-box">
+    <form action="/{{ LANG }}/search/" method="get" role="search">
+      <div class="d-flex align-items-center gap-2"><i class="bi bi-search fs-4 text-ink-3 px-2"></i>
+        <input name="q" type="search" placeholder="{% t 'ابحث في الموقع: صفحات، وثائق، أخبار، وزارات…' 'Search pages, documents, news, ministries…' %}" autocomplete="off" aria-label="{% t 'نص البحث' 'Search text' %}"></div>
+    </form>
+    <div class="search-tabs">
+      <span class="seg"><button type="button" class="active" data-search-mode="/{{ LANG }}/search/" data-ph="{% t 'ابحث في الموقع…' 'Search the site…' %}"><i class="bi bi-globe2"></i> {% t "الموقع" "Site" %}</button>
+      <button type="button" data-search-mode="/{{ LANG }}/budget/ask" data-ph="{% t 'اطرح سؤالاً عن الموازنة…' 'Ask a question about the budget…' %}"><i class="bi bi-stars"></i> {% t "اسأل الموازنة" "Ask the budget" %}</button></span>
+      <span class="small text-ink-3 ms-auto align-self-center d-none d-sm-inline"><kbd>Esc</kbd> {% t "للإغلاق" "to close" %}</span>
+    </div>
+  </div>
+</div>
+<button class="back-top" aria-label="{% t 'العودة للأعلى' 'Back to top' %}"><i class="bi bi-arrow-up"></i></button>
+
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% vstatic 'js/gbd.js' %}"></script>
+<script src="{% vstatic 'js/share.js' %}" defer></script>
+<script nonce="{{ CSP_NONCE }}">(function(){var el=document.getElementById('todayDate');if(!el)return;try{el.textContent=new Date().toLocaleDateString('{% if IS_RTL %}ar-JO-u-nu-latn{% else %}en-GB{% endif %}',{weekday:'long',year:'numeric',month:'long',day:'numeric'});}catch(e){}})();</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

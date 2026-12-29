@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "البحث" "Search" %}{% endblock %}
+{% block content %}
+{% t "البحث في الموقع" "Search the site" as tx0 %}{% include "partials/page_hero.html" with title=tx0 icon="bi-search" %}
+<section class="section">
+  <div class="container" style="max-width:1000px">
+    <form method="get" class="card-x card-pad mb-4" role="search">
+      <div class="input-group input-group-lg"><input class="form-control" type="search" name="q" value="{{ q }}" autofocus placeholder="{% t 'ابحث عن صفحة، وثيقة، خبر أو وزارة…' 'Search pages, documents, news or ministries…' %}"><button class="btn btn-primary px-4">{% t "بحث" "Search" %}</button></div>
+    </form>
+    {% if q %}
+    <p class="text-ink-2" data-testid="search-total">{{ total }} {% t "نتيجة عن" "results for" %} «{{ q }}»</p>
+    {% if total == 0 %}<div class="empty"><i class="bi bi-search"></i>{% t "لا توجد نتائج. جرّب كلمة أخرى أو" "No results. Try another word or" %} <a href="/{{ LANG }}/budget/ask?q={{ q|urlencode }}">{% t "اسأل الموازنة" "ask the budget" %}</a></div>{% endif %}
+    {% if res.entities %}<h2 class="h5 mt-4 mb-3"><i class="bi bi-bank text-teal"></i> {% t "الوزارات والدوائر" "Ministries & departments" %}</h2>
+      <div class="d-grid gap-2">{% for c in res.entities %}<a class="doc-row" href="/{{ LANG }}/budget/entity/{{ c.code }}"><span class="fi"><i class="bi bi-bank"></i></span><span><span class="t d-block">{{ c|tr:"name" }}</span><span class="m">{% t "الفصل" "Chapter" %} {{ c.code }}</span></span><i class="bi bi-graph-up dl"></i></a>{% endfor %}</div>{% endif %}
+    {% if res.pages %}<h2 class="h5 mt-4 mb-3"><i class="bi bi-file-text text-teal"></i> {% t "الصفحات" "Pages" %}</h2>
+      <div class="d-grid gap-2">{% for p in res.pages %}<a class="doc-row" href="{{ p.get_absolute_url }}"><span class="fi"><i class="bi {{ p.icon|default:'bi-file-text' }}"></i></span><span><span class="t d-block">{{ p|tr:"title" }}</span><span class="m">{{ p|tr:"summary"|striptags|truncatechars:120 }}</span></span><i class="bi bi-arrow-left dl flip"></i></a>{% endfor %}</div>{% endif %}
+    {% if res.docs %}<h2 class="h5 mt-4 mb-3"><i class="bi bi-file-earmark-pdf text-teal"></i> {% t "الوثائق" "Documents" %}</h2>
+      <div class="d-grid gap-2">{% for d in res.docs %}{% include "partials/doc_row.html" with show_cat=1 %}{% endfor %}</div>{% endif %}
+    {% if res.news %}<h2 class="h5 mt-4 mb-3"><i class="bi bi-newspaper text-teal"></i> {% t "الأخبار" "News" %}</h2>
+      <div class="d-grid gap-2">{% for n in res.news %}<a class="doc-row" href="{{ n.get_absolute_url }}"><span class="fi"><i class="bi bi-newspaper"></i></span><span><span class="t d-block">{{ n|tr:"title" }}</span><span class="m">{{ n.date|date:"d/m/Y" }}</span></span><i class="bi bi-arrow-left dl flip"></i></a>{% endfor %}</div>{% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

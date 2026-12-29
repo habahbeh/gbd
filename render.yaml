@@ -1,0 +1,24 @@
+# Free demo hosting on https://render.com
+# The database is the db.sqlite3 file in this repository. The free plan has no permanent disk,
+# so anything changed on the live site is reset to that file whenever the service restarts.
+services:
+  - type: web
+    name: gbd-website-demo
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements-deploy.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn gbd_portal.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: GBD_DEBUG
+        value: "0"
+      - key: GBD_SECRET_KEY
+        generateValue: true
+      - key: GBD_ALLOWED_HOSTS
+        value: .onrender.com
+      - key: GBD_BEHIND_PROXY
+        value: "1"
+      - key: GBD_NOINDEX
+        value: "1"

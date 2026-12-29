@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{{ title }} {{ year }}{% endblock %}
+{% block content %}
+{% t "الموازنة العامة" "General Budget" as tx1 %}{% with ys=year|stringformat:"s" %}{% with ttl=title|add:" "|add:ys %}
+{% include "partials/page_hero.html" with title=ttl icon="bi-bank" c1=tx1 tools=1 %}
+{% endwith %}{% endwith %}
+<section class="section-sm pb-5">
+  <div class="container">
+    <div class="doc-toolbar" data-testid="release-toolbar">
+      <div class="dt-row"><span class="dt-lbl"><i class="bi bi-collection"></i> {% t "الإصدار" "Release" %}</span>
+        <div class="dt-kinds"><span class="dt-kind active" aria-current="page">{{ title }}</span>{% for k, label in related %}<a class="dt-kind{% if k == kind %} active{% endif %}" href="/{{ LANG }}/releases/{{ k }}">{{ label }}</a>{% endfor %}</div></div>
+      <div class="dt-row dt-years"><span class="dt-lbl"><i class="bi bi-calendar3"></i> {% t "السنة" "Year" %}</span>
+        <div class="years-strip" data-testid="release-years" role="group">{% for y in years_list %}<a href="/{{ LANG }}/releases/{{ kind }}/{{ y }}" class="{% if y == year %}active{% endif %}">{{ y }}</a>{% endfor %}</div></div>
+    </div>
+
+    {% if has_data %}
+    <div class="card-x card-pad mb-4 d-flex flex-wrap align-items-center gap-3" style="background:var(--navy-700);color:#fff">
+      <i class="bi bi-bar-chart-line fs-2 text-gold"></i>
+      <div><div class="fw-bold">{% t "أرقام هذه الموازنة متاحة بشكل تفاعلي" "This budget's figures are available interactively" %}</div><div class="small" style="color:#cfd8e8">{% t "استكشف الإيرادات والنفقات والجهات والمحافظات لعام" "Explore revenue, spending, entities and governorates for" %} {{ year }}</div></div>
+      <a class="btn btn-gold ms-auto" href="/{{ LANG }}/budget/overview?year={{ year }}">{% t "افتح لوحة البيانات" "Open dashboard" %}</a>
+    </div>
+    {% endif %}
+
+    {% if main %}
+    <h2 class="h5 mb-3">{% t "الوثائق الرئيسية" "Main documents" %}</h2>
+    <div class="row g-2 mb-4">{% for d in main %}<div class="col-md-6"><a class="doc-row h-100" href="{% if LANG == 'en' and d.url_en %}{{ d.url_en }}{% else %}{{ d.url }}{% endif %}" target="_blank" rel="noopener" data-testid="main-doc"><span class="fi {{ d.url|fileext }}"><i class="bi {{ d.url|fileext|fileicon }}"></i></span><span><span class="t d-block">{{ d|tr:"title" }}</span><span class="m">{{ d.url|fileext|upper }}</span></span><i class="bi bi-download dl"></i></a></div>{% endfor %}</div>
+    {% endif %}
+
+    {% if groups %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h2 class="h5 m-0">{% t "الوزارات والدوائر حسب القطاع" "Ministries & departments by sector" %}</h2>
+      <input class="form-control form-control-sm ms-auto" style="max-width:260px" id="relFilter" placeholder="{% t 'ابحث عن جهة…' 'Find an entity…' %}" aria-label="{% t 'بحث' 'Search' %}"></div>
+    <div class="accordion faq" id="relAcc">
+      {% for g in groups %}
+      <div class="accordion-item" data-testid="release-group">
+        <h3 class="accordion-header"><button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#rg{{ forloop.counter }}"><span class="qn">{{ g.docs|length }}</span>{{ g.name }}</button></h3>
+        <div id="rg{{ forloop.counter }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}"><div class="accordion-body"><div class="row g-2">
+          {% for d in g.docs %}<div class="col-md-6 rel-item"><div class="doc-row h-100"><span class="fi {{ d.url|fileext }}"><i class="bi {{ d.url|fileext|fileicon }}"></i></span><span class="min-w-0"><a class="t d-block text-reset" href="{% if LANG == 'en' and d.url_en %}{{ d.url_en }}{% else %}{{ d.url }}{% endif %}" target="_blank" rel="noopener">{{ d|tr:"title" }}</a>{% if d.chapter_id %}<span class="m"><a href="/{{ LANG }}/budget/entity/{{ d.chapter.code }}"><i class="bi bi-graph-up"></i> {% t "ملف الجهة" "Entity profile" %}</a></span>{% endif %}</span><a class="dl" href="{% if LANG == 'en' and d.url_en %}{{ d.url_en }}{% else %}{{ d.url }}{% endif %}" target="_blank" rel="noopener" aria-label="download"><i class="bi bi-download"></i></a></div></div>{% endfor %}
+        </div></div></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script nonce="{{ CSP_NONCE }}">
+(function () { var f = document.getElementById('relFilter'); if (!f) return;
+  f.addEventListener('input', function () { var q = f.value.trim();
+    document.querySelectorAll('#relAcc .accordion-item').forEach(function (g) { var any = false;
+      g.querySelectorAll('.rel-item').forEach(function (it) { var ok = !q || it.textContent.indexOf(q) >= 0; it.style.display = ok ? '' : 'none'; any = any || ok; });
+      g.style.display = any ? '' : 'none'; if (q && any) g.querySelector('.accordion-collapse').classList.add('show'); }); }); })();
+</script>{% endblock %}

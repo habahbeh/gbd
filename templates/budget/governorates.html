@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% load static gbd l10n %}
+{% block title %}{% t "موازنات المحافظات" "Governorate budgets" %}{% endblock %}
+{% block content %}
+{% t "النفقات الرأسمالية حسب المحافظات" "Capital spending by governorate" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 icon="bi-geo-alt" c1=tx1 c1u="/"|add:LANG|add:"/budget/" tools=1 %}
+{% include "partials/dash_nav.html" with active="governorates" %}
+<section class="section-sm pb-5">
+  <div class="container">
+    {% if rows %}
+    <div class="alert alert-light border small"><i class="bi bi-info-circle text-teal"></i> {% t "تعرض الخريطة المخصصات الرأسمالية الموزعة على المحافظات كما وردت في جدول «توزيع النفقات الرأسمالية حسب المحافظات» لعام" "The map shows capital allocations distributed by governorate as published in the 'capital expenditure by governorate' table for" %} <b>{{ gyear }}</b>{% if gyear != year %} ({% t "أقرب سنة متاحة" "nearest available year" %}){% endif %}.</div>
+    <div class="row g-4">
+      <div class="col-lg-7"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "خريطة الأردن التفاعلية" "Interactive map of Jordan" %}</h3><p class="ch-sub">{% t "مرّر المؤشر أو اضغط على المحافظة" "Hover or tap a governorate" %}</p></div>
+          <div class="ch-tools"><button class="tool-btn" data-png="#govMap" data-name="governorates"><i class="bi bi-image"></i></button></div></div>
+        <div id="govMap" class="chart" style="height:560px" data-testid="gov-map"></div>
+      </div></div>
+      <div class="col-lg-5"><div class="card-x card-pad h-100">
+        <div class="d-flex align-items-center mb-3"><h3 class="h5 m-0">{% t "الترتيب" "Ranking" %}</h3><span class="ms-auto small text-ink-3">{% t "المجموع:" "Total:" %} <b class="text-teal" id="govTotal"></b></span></div>
+        <div class="bars-animate" id="govList">
+          {% for r in rows %}
+          <div class="hbar" data-geo="{{ r.geo }}" data-testid="gov-row" data-value="{{ r.value|unlocalize }}"><span class="n">{{ r.name }}</span><span class="v num">{{ r.value|money }} <small class="text-ink-3">{{ r.value|unit }}</small></span><span class="track"><span data-w="{% widthratio r.value rows.0.value 100 %}"></span></span></div>
+          {% endfor %}
+        </div>
+      </div></div>
+    </div>
+
+    {# ---------- governorate profile: everything below follows the selected governorate ---------- #}
+    <div class="card-x card-pad mt-4 gv-profile" id="gvProfile" data-testid="gov-profile">
+      <div class="gv-head">
+        <div><span class="eyebrow-x">{% t "ملف المحافظة" "Governorate profile" %}</span><h3 class="gv-name" id="gvName" data-testid="gov-selected">—</h3>
+          <p class="ch-sub m-0">{% t "اختر محافظة من الخريطة أو الترتيب أو من الأزرار أدناه — تتحدّث جميع الأشكال معاً" "Pick a governorate on the map, in the ranking or below — every figure updates together" %}</p></div>
+      </div>
+      <div class="gv-pick" id="gvPick" role="tablist" aria-label="{% t 'المحافظات' 'Governorates' %}"></div>
+      <div class="gv-kpis" id="gvKpis"></div>
+      <div class="row g-4 mt-1">
+        <div class="col-lg-7"><div class="gv-box"><h4>{% t "المخصصات عبر السنوات مقارنة بمتوسط المحافظات" "Allocation over the years vs the governorate average" %}</h4>
+          <div id="gvTrend" class="chart" data-testid="gov-trend"></div></div></div>
+        <div class="col-lg-5"><div class="gv-box"><h4>{% t "الحصة من مخصصات المحافظات" "Share of governorate allocations" %}</h4>
+          <div id="gvShare" class="chart" data-testid="gov-share"></div></div></div>
+        <div class="col-lg-7"><div class="gv-box"><h4>{% t "الترتيب بين المحافظات عبر السنوات" "Rank among governorates over the years" %}</h4>
+          <div id="gvRank" class="chart sm" data-testid="gov-rank"></div></div></div>
+        <div class="col-lg-5"><div class="gv-box"><h4>{% t "مقارنة بالمحافظات الأخرى" "Compared with the others" %} <span class="text-ink-3 fw-normal" id="gvYr"></span></h4>
+          <div id="gvVs" class="chart sm" data-testid="gov-vs"></div></div></div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty card-x"><i class="bi bi-geo"></i>{% t "لا تتوفر بيانات المحافظات لهذه السنة." "No governorate data for this year." %}</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+{% if rows %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var rows = {{ rows|to_json }};
+  document.getElementById('govTotal').textContent = GBDfmt.money(rows.reduce(function (a, b) { return a + b.value; }, 0));
+  var EN = GBD.LANG === 'en', YEAR = {{ gyear }}, YEARS = {{ years|to_json }};
+  var COL = { amman: '#14958f', irbid: '#3d7ec9', zarqa: '#c9a13b', balqa: '#3f9a63', mafraq: '#8a5fb0', jerash: '#d9734a',
+    ajloun: '#4fb3d9', madaba: '#c9658f', karak: '#c44d4d', tafilah: '#9aa63a', maan: '#6f86b8', aqaba: '#b8913f' };
+  var byGeo = {}; rows.forEach(function (r) { r.color = COL[r.key] || '#0f7c7a'; byGeo[r.geo] = r; });
+  var list = document.getElementById('govList'), mapInst = null, sel = null, H = null;
+
+  /* ---- history: one request per year (cached by the API), keeping only years the governorate table really has ---- */
+  var hist = Promise.all(YEARS.map(function (y) { return GBD.api('governorates', { year: y }).catch(function () { return null; }); })).then(function (all) {
+    var seen = {}, ys = [], M = {};
+    all.forEach(function (d) { if (!d || seen[d.year] || !d.items.length) return; seen[d.year] = 1; ys.push(d.year);
+      d.items.forEach(function (it) { (M[it.key] = M[it.key] || {})[d.year] = it.value; }); });
+    ys.sort(function (a, b) { return a - b; });
+    var tot = {}, rank = {}, avg = {};
+    ys.forEach(function (y) { var vals = rows.map(function (r) { return { k: r.key, v: (M[r.key] || {})[y] || 0 }; });
+      tot[y] = vals.reduce(function (a, b) { return a + b.v; }, 0); avg[y] = tot[y] / (vals.filter(function (x) { return x.v; }).length || 1);
+      vals.sort(function (a, b) { return b.v - a.v; }).forEach(function (x, i) { (rank[x.k] = rank[x.k] || {})[y] = x.v ? i + 1 : null; }); });
+    return H = { ys: ys, M: M, tot: tot, rank: rank, avg: avg };
+  });
+
+  /* ---- picker chips ---- */
+  var pick = document.getElementById('gvPick');
+  pick.innerHTML = rows.map(function (r) { return '<button type="button" role="tab" class="gv-chip" data-key="' + r.key + '" style="--c:' + r.color + '"><i></i>' + r.name + '</button>'; }).join('');
+  pick.addEventListener('click', function (e) { var b = e.target.closest('[data-key]'); if (b) select(b.dataset.key); });
+  list.addEventListener('click', function (e) { var r = e.target.closest('[data-geo]'); if (r && byGeo[r.dataset.geo]) select(byGeo[r.dataset.geo].key, true); });
+  list.querySelectorAll('[data-geo]').forEach(function (x) { x.setAttribute('role', 'button'); x.tabIndex = 0;
+    x.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(byGeo[x.dataset.geo].key, true); } }); });
+
+  function select(key, scroll) {
+    var r = rows.filter(function (x) { return x.key === key; })[0]; if (!r) return; sel = r;
+    pick.querySelectorAll('.gv-chip').forEach(function (b) { var on = b.dataset.key === key; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+    list.querySelectorAll('[data-geo]').forEach(function (x) { x.classList.toggle('picked', x.dataset.geo === r.geo); });
+    if (mapInst) { rows.forEach(function (o) { mapInst.dispatchAction({ type: 'unselect', seriesIndex: 0, name: o.geo }); }); mapInst.dispatchAction({ type: 'select', seriesIndex: 0, name: r.geo }); }
+    document.getElementById('gvName').innerHTML = '<i style="background:' + r.color + '"></i>' + r.name;
+    document.getElementById('gvProfile').style.setProperty('--gc', r.color);
+    hist.then(function () { draw(r); });
+    if (scroll) document.getElementById('gvProfile').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function draw(r) {
+    var ys = H.ys, m = H.M[r.key] || {}, i = ys.indexOf(YEAR); if (i < 0) i = ys.length - 1;
+    var y = ys[i], v = m[y] || 0, pv = ys[i - 1] !== undefined ? m[ys[i - 1]] : null, sh = v / (H.tot[y] || 1) * 100, rk = H.rank[r.key][y];
+    var first = ys.filter(function (x) { return m[x]; })[0], cum = ys.reduce(function (a, x) { return a + (m[x] || 0); }, 0);
+    var chg = pv ? (v - pv) / pv * 100 : null;
+    function k(ic, lab, val, sub, cls) { return '<div class="gv-kpi ' + (cls || '') + '"><span class="ic"><i class="bi ' + ic + '"></i></span><div><small>' + lab + '</small><b>' + val + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div></div>'; }
+    document.getElementById('gvKpis').innerHTML =
+      k('bi-cash-coin', (EN ? 'Allocation ' : 'المخصصات ') + y, GBDfmt.money(v), EN ? 'JOD' : 'دينار') +
+      k('bi-trophy', EN ? 'Rank' : 'الترتيب', '#' + rk + ' <small>/ ' + rows.length + '</small>', EN ? 'among governorates' : 'بين المحافظات') +
+      k('bi-pie-chart', EN ? 'Share' : 'الحصة', sh.toFixed(1) + '%', EN ? 'of all governorates' : 'من مجموع المحافظات') +
+      k(chg === null ? 'bi-dash' : chg >= 0 ? 'bi-graph-up-arrow' : 'bi-graph-down-arrow', EN ? 'Change' : 'التغير', chg === null ? '—' : (GBD.RTL ? '\u200E' : '') + (chg >= 0 ? '+' : '') + chg.toFixed(1) + '%' + (GBD.RTL ? '\u200E' : ''),
+        pv ? (EN ? 'vs ' : 'عن ') + ys[i - 1] : '', chg === null ? '' : chg >= 0 ? 'up' : 'down') +
+      k('bi-stack', EN ? 'Total since ' + first : 'المجموع منذ ' + first, GBDfmt.money(cum), EN ? 'JOD, ' + ys.filter(function (x) { return m[x]; }).length + ' budgets' : 'دينار، ' + ys.filter(function (x) { return m[x]; }).length + ' موازنات');
+    document.getElementById('gvYr').textContent = y;
+    var gold = GBD.css('--gold-500');
+    GBD.mount('#gvTrend', function (b) {
+      return GBD.merge(b, { legend: { show: true, top: 0, textStyle: { color: b._ink2 } }, grid: { top: 34, left: 18, right: 18, bottom: 4, containLabel: true },
+        tooltip: { trigger: 'axis', formatter: function (p) { var yy = p[0].axisValue; return '<b>' + yy + '</b>' + p.map(function (q) { return GBD.tipRow(q.color, q.seriesName, GBDfmt.money(q.value)); }).join(''); } },
+        xAxis: GBD.merge(GBD.axisCommon(b), { type: 'category', inverse: GBD.RTL, data: ys.map(String) }),
+        yAxis: GBD.merge(GBD.axisCommon(b), { type: 'value', position: GBD.RTL ? 'right' : 'left', axisLabel: { formatter: GBD.axisMoney } }),
+        series: [{ type: 'bar', name: r.name, barWidth: '56%', data: ys.map(function (x) { return { value: m[x] || 0, itemStyle: { color: r.color, opacity: x === y ? 1 : .55, borderRadius: [5, 5, 0, 0] } }; }),
+            label: { show: b._show, position: 'top', fontSize: 10, color: b._ink2, formatter: function (p) { return GBD.short ? GBD.short(p.value) : GBDfmt.money(p.value); } } },
+          { type: 'line', name: EN ? 'Governorate average' : 'متوسط المحافظات', data: ys.map(function (x) { return Math.round(H.avg[x]); }), symbol: 'circle', symbolSize: 6, lineStyle: { color: gold, width: 2, type: [6, 4] }, itemStyle: { color: gold } }] });
+    }, { values: true });
+    GBD.mount('#gvShare', function (b) {
+      return GBD.merge(b, { legend: { show: false }, grid: { top: 26, left: 22, right: 22, bottom: 4, containLabel: true },
+        tooltip: { trigger: 'axis', formatter: function (p) { return '<b>' + p[0].axisValue + '</b>' + GBD.tipRow(r.color, EN ? 'Share' : 'الحصة', p[0].value.toFixed(1) + '%'); } },
+        xAxis: GBD.merge(GBD.axisCommon(b), { type: 'category', boundaryGap: false, inverse: GBD.RTL, data: ys.map(String) }),
+        yAxis: GBD.merge(GBD.axisCommon(b), { type: 'value', position: GBD.RTL ? 'right' : 'left', axisLabel: { formatter: '{value}%' } }),
+        series: [{ type: 'line', data: ys.map(function (x) { return +((m[x] || 0) / (H.tot[x] || 1) * 100).toFixed(2); }), smooth: .3, symbol: 'circle', symbolSize: 7,
+          lineStyle: { color: r.color, width: 2.6 }, itemStyle: { color: r.color }, areaStyle: { color: r.color, opacity: .14 },
+          markLine: { silent: true, symbol: 'none', lineStyle: { color: b._ink3, type: 'dotted' }, label: { position: 'insideStartTop', formatter: (EN ? 'equal share ' : 'الحصة المتساوية ') + (100 / rows.length).toFixed(1) + '%', color: b._ink3, fontSize: 10 }, data: [{ yAxis: +(100 / rows.length).toFixed(2) }] },
+          markPoint: { symbol: 'circle', symbolSize: 11, itemStyle: { color: r.color, borderColor: '#fff', borderWidth: 3 }, label: { show: true, position: 'top', distance: 7, color: '#fff', backgroundColor: r.color, padding: [2, 6], borderRadius: 5, fontWeight: 800, fontSize: 11, formatter: sh.toFixed(1) + '%' }, data: [{ coord: [String(y), +sh.toFixed(2)] }] } }] });
+    }, { values: false });
+    GBD.mount('#gvRank', function (b) {
+      return GBD.merge(b, { legend: { show: false }, grid: { top: 30, left: 22, right: 22, bottom: 4, containLabel: true },
+        tooltip: { trigger: 'axis', formatter: function (p) { return '<b>' + p[0].axisValue + '</b>' + GBD.tipRow(r.color, EN ? 'Rank' : 'الترتيب', '#' + p[0].value); } },
+        xAxis: GBD.merge(GBD.axisCommon(b), { type: 'category', boundaryGap: false, inverse: GBD.RTL, data: ys.map(String) }),
+        yAxis: GBD.merge(GBD.axisCommon(b), { type: 'value', inverse: true, min: 0, max: rows.length + 1, interval: 1, position: GBD.RTL ? 'right' : 'left', axisLabel: { formatter: function (v) { return v >= 1 && v <= rows.length && (v === 1 || v % 3 === 0) ? '#' + v : ''; } }, splitLine: { show: false } }),
+        series: [{ type: 'line', step: 'middle', data: ys.map(function (x) { return H.rank[r.key][x]; }), symbol: 'circle', symbolSize: 9, lineStyle: { color: r.color, width: 3 },
+          itemStyle: { color: r.color, borderColor: '#fff', borderWidth: 2 }, label: { show: true, position: 'top', distance: 6, fontSize: 10.5, fontWeight: 700, color: b._ink2, formatter: function (p) { return '#' + p.value; } } }] });
+    }, { values: false });
+    var yr = rows.map(function (o) { return { name: o.name, key: o.key, value: (H.M[o.key] || {})[y] || 0, color: o.color }; }).sort(function (a, b) { return a.value - b.value; });
+    GBD.mount('#gvVs', function (b) {
+      return GBD.merge(b, { legend: { show: false }, grid: { top: 4, left: GBD.RTL ? 70 : 4, right: GBD.RTL ? 4 : 70, bottom: 4, containLabel: true },
+        tooltip: { trigger: 'item', formatter: function (p) { return '<b>' + p.name + '</b>' + GBD.tipRow(p.color, String(y), GBDfmt.money(p.value)); } },
+        xAxis: { type: 'value', show: false, inverse: GBD.RTL }, yAxis: { type: 'category', position: GBD.RTL ? 'right' : 'left', data: yr.map(function (o) { return o.name; }), axisLine: { show: false }, axisTick: { show: false },
+          axisLabel: { color: b._ink2, fontSize: 11, fontWeight: function () { return 600; }, formatter: function (n) { return n === r.name ? '{s|' + n + '}' : n; }, rich: { s: { fontWeight: 800, color: r.color, fontSize: 12 } } } },
+        series: [{ type: 'bar', barWidth: '62%', data: yr.map(function (o) { return { value: o.value, itemStyle: { color: o.key === r.key ? r.color : (GBD.dark() ? 'rgba(255,255,255,.14)' : '#dfe4ec'), borderRadius: GBD.RTL ? [4, 0, 0, 4] : [0, 4, 4, 0] } }; }),
+          label: { show: true, position: GBD.RTL ? 'left' : 'right', fontSize: 10, color: b._ink3, formatter: function (p) { return GBDfmt.money(p.value); } } }] });
+    }, { values: false });
+  }
+
+  GBD.jordanMap('#govMap', rows, { geo: '{% static "vendor/geo/jordan_adm1.geojson" %}' }).then(function (inst) {
+    if (!inst) return;
+    mapInst = inst;
+    function hl(geo, on) { inst.dispatchAction({ type: on ? 'highlight' : 'downplay', seriesIndex: 0, name: geo }); }
+    list.addEventListener('mouseover', function (e) { var r = e.target.closest('[data-geo]'); if (r) hl(r.dataset.geo, true); });
+    list.addEventListener('mouseout', function (e) { var r = e.target.closest('[data-geo]'); if (r) hl(r.dataset.geo, false); });
+    inst.on('mouseover', function (p) { list.querySelectorAll('[data-geo]').forEach(function (x) { x.classList.toggle('active', x.dataset.geo === p.name); }); });
+    inst.on('click', function (p) { if (byGeo[p.name]) select(byGeo[p.name].key); });
+    if (sel) inst.dispatchAction({ type: 'select', seriesIndex: 0, name: sel.geo });
+  });
+  select(rows[0].key);
+})();
+</script>
+{% endif %}
+{% endblock %}

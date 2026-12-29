@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load gbd static %}
+{% block title %}{% t "لوحة الموازنة التفاعلية الشاملة" "Interactive budget dashboard" %}{% endblock %}
+{% block content %}
+{% t "لوحة الموازنة التفاعلية الشاملة" "Interactive budget dashboard" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 icon="bi-grid-1x2" c1=tx1 c1u="/"|add:LANG|add:"/budget/" %}
+{% include "partials/dash_nav.html" with active="explorer" %}
+<section class="section-sm pb-5 xp" id="xp" data-year="{{ year }}">
+  <div class="container">
+    <div class="xp-intro">
+      <div><h2>{% t "اضغط على أي عنصر في أي شكل — تتحدّث جميع الأشكال المرتبطة فوراً" "Click anything in any chart — every linked figure updates at once" %}</h2>
+        <p>{% t "اختر سنة من الخط الزمني، أو قطاعاً، أو وزارة، أو بنداً من الإيرادات، أو وظيفة، أو محافظة. يظهر اختيارك في الشريط أدناه ويمكن إزالته في أي وقت." "Pick a year on the timeline, a sector, a ministry, a revenue item, a function or a governorate. Your selection appears in the bar below and can be removed at any time." %}</p></div>
+      <a class="btn btn-soft" href="/{{ LANG }}/budget/builder"><i class="bi bi-sliders"></i> {% t "منشئ التقارير والأشكال" "Report & chart builder" %}</a>
+    </div>
+
+    <div class="xp-bar" id="xpBar" data-testid="xp-bar">
+      <label class="xp-year"><i class="bi bi-calendar3"></i><span>{% t "السنة" "Year" %}</span><select id="xpYear" class="form-select form-select-sm" data-testid="xp-year"></select></label>
+      <div class="xp-chips" id="xpChips" aria-live="polite"></div>
+      <div class="xp-actions">
+        <button type="button" class="btn btn-sm btn-soft" id="xpReset" data-testid="xp-reset"><i class="bi bi-arrow-counterclockwise"></i> <span>{% t "إعادة الضبط" "Reset" %}</span></button>
+        <button type="button" class="btn btn-sm btn-primary" id="xpExport" data-testid="xp-export"><i class="bi bi-file-earmark-excel"></i> <span>{% t "تصدير الكل (Excel)" "Export all (Excel)" %}</span></button>
+        <button type="button" class="btn btn-sm btn-soft" data-print title="{% t 'طباعة / PDF' 'Print / PDF' %}"><i class="bi bi-printer"></i></button>
+      </div>
+    </div>
+    <p class="xp-story" id="xpStory" data-testid="xp-story"></p>
+
+    <div class="xp-kpis" id="xpKpis" data-testid="xp-kpis"></div>
+
+    <div class="row g-4">
+      <div class="col-xl-8"><div class="card-x chart-card xp-card" data-card="timeline">
+        <div class="ch-head"><div><h3 id="tlTitle">{% t "الإيرادات والنفقات والعجز عبر السنوات" "Revenue, spending and deficit over the years" %}</h3><p class="ch-sub">{% t "اضغط على أي سنة لاختيارها" "Click a year to select it" %}</p></div></div>
+        <div id="xpTimeline" class="chart lg" data-testid="xp-timeline"></div></div></div>
+      <div class="col-xl-4"><div class="card-x chart-card xp-card" data-card="split">
+        <div class="ch-head"><div><h3>{% t "جارية مقابل رأسمالية" "Current vs capital" %}</h3><p class="ch-sub" id="splitSub"></p></div></div>
+        <div class="xp-split" id="xpSplit" data-testid="xp-split"></div>
+        <div id="xpSplitYears" class="chart sm"></div></div></div>
+
+      <div class="col-lg-6"><div class="card-x chart-card xp-card" data-card="sectors">
+        <div class="ch-head"><div><h3>{% t "النفقات حسب القطاع" "Spending by sector" %}</h3><p class="ch-sub">{% t "اضغط على قطاع لتصفية الوزارات" "Click a sector to filter the ministries" %}</p></div></div>
+        <div id="xpSectors" class="chart lg" data-testid="xp-sectors"></div></div></div>
+      <div class="col-lg-6"><div class="card-x chart-card xp-card" data-card="chapters">
+        <div class="ch-head"><div><h3 id="chTitle">{% t "أكبر الوزارات والدوائر" "Largest ministries & departments" %}</h3><p class="ch-sub">{% t "اضغط على جهة لعرض تفاصيلها" "Click an entity to see its details" %}</p></div></div>
+        <div id="xpChapters" class="chart lg" data-testid="xp-chapters"></div></div></div>
+
+      <div class="col-lg-7"><div class="card-x chart-card xp-card" data-card="focus">
+        <div class="ch-head"><div><h3 id="fcTitle">{% t "تطور العنصر المختار" "The selected item over time" %}</h3><p class="ch-sub" id="fcSub">{% t "القيمة والنمو السنوي" "Value and annual growth" %}</p></div></div>
+        <div class="xp-facts" id="xpFacts" data-testid="xp-facts"></div>
+        <div id="xpFocus" class="chart" data-testid="xp-focus"></div></div></div>
+      <div class="col-lg-5"><div class="card-x chart-card xp-card" data-card="econ">
+        <div class="ch-head"><div><h3>{% t "أين تذهب النفقات الجارية" "Where current spending goes" %}</h3><p class="ch-sub">{% t "التصنيف الاقتصادي على مستوى الموازنة" "Economic classification, whole budget" %}</p></div></div>
+        <div id="xpEcon" class="chart" data-testid="xp-econ"></div></div></div>
+
+      <div class="col-lg-6"><div class="card-x chart-card xp-card" data-card="revenue">
+        <div class="ch-head"><div><h3>{% t "الإيرادات حسب البند" "Revenue by item" %}</h3><p class="ch-sub">{% t "اضغط على بند لعرض تطوره" "Click an item to see its trend" %}</p></div></div>
+        <div id="xpRevenue" class="chart" data-testid="xp-revenue"></div></div></div>
+      <div class="col-lg-6"><div class="card-x chart-card xp-card" data-card="revmix">
+        <div class="ch-head"><div><h3 id="rmTitle">{% t "مزيج الإيرادات عبر السنوات" "Revenue mix over the years" %}</h3><p class="ch-sub" id="rmSub">{% t "حصة كل مصدر من الإيرادات" "Each source's share of revenue" %}</p></div></div>
+        <div id="xpRevMix" class="chart" data-testid="xp-revmix"></div></div></div>
+
+      <div class="col-lg-6"><div class="card-x chart-card xp-card" data-card="functional">
+        <div class="ch-head"><div><h3 id="fnTitle">{% t "النفقات حسب الوظيفة" "Spending by function" %}</h3><p class="ch-sub" id="fnSub"></p></div></div>
+        <div id="xpFunc" class="chart" data-testid="xp-func"></div></div></div>
+      <div class="col-lg-6"><div class="card-x chart-card xp-card" data-card="governorates">
+        <div class="ch-head"><div><h3>{% t "مخصصات المحافظات" "Governorate allocations" %}</h3><p class="ch-sub" id="gvSub"></p></div></div>
+        <div id="xpGov" class="chart" data-testid="xp-gov"></div></div></div>
+
+      <div class="col-12"><div class="card-x chart-card xp-card" data-card="table">
+        <div class="ch-head"><div><h3 id="tbTitle">{% t "تفاصيل الاختيار" "Selection details" %}</h3><p class="ch-sub" id="tbSub"></p></div></div>
+        <div class="et-table-wrap"><table class="et-table xp-table" data-testid="xp-table"><thead id="xpThead"></thead><tbody id="xpTbody"></tbody></table></div></div></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script src="{% vstatic 'js/gbx.js' %}"></script>
+<script src="{% vstatic 'js/explorer.js' %}"></script>
+{% endblock %}

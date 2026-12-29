@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "التحليل المتعمق للموازنة" "In-depth budget analysis" %}{% endblock %}
+{% block content %}
+{% t "التحليل المتعمق للموازنة العامة" "In-depth analysis of the General Budget" as tx0 %}{% t "مؤشرات الاستدامة، ومحركات التغير، وبنية الإنفاق، ونمو الوزارات عبر السنوات" "Sustainability ratios, drivers of change, spending structure and ministry growth over the years" as tx2 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 sub=tx2 icon="bi-graph-up-arrow" c1=tx1 c1u="/"|add:LANG|add:"/budget/" tools=1 %}
+{% include "partials/dash_nav.html" with active="analytics" %}
+{{ data|json_script:"anData" }}
+
+<!-- 1. fiscal health ratios -->
+<section class="section-sm" data-testid="an-ratios">
+  <div class="container">
+    <div class="an-head"><span class="an-step">1</span><div><h2>{% t "مؤشرات الصحة المالية" "Fiscal health indicators" %}</h2>
+      <p>{% t "نسب محسوبة من خلاصة الموازنة. السهم الأخضر يعني تحسناً في المؤشر مقارنة بالسنة السابقة." "Ratios computed from the budget summary. A green arrow means the indicator improved on the previous year." %}</p></div>
+      <label class="an-year ms-auto"><span>{% t "سنة المقارنة" "Year" %}</span><select class="form-select form-select-sm" id="anYear" data-testid="an-year">{% for y in data.years reversed %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label></div>
+    <div class="an-ratios" id="ratioCards"></div>
+    <div class="card-x chart-card mt-3">
+      <div class="ch-head"><div><h3>{% t "تطور المؤشرات" "Indicator trends" %}</h3><p class="ch-sub">{% t "اضغط على المؤشرات لإظهارها أو إخفائها — نسبة مئوية" "Click indicators to show or hide them — percent" %}</p></div><div class="ch-tools"><button class="tool-btn" data-png="#ratioChart" data-name="ratios" title="PNG"><i class="bi bi-image"></i></button></div></div>
+      <div class="an-pick" id="ratioPick" role="group"></div>
+      <div id="ratioChart" class="chart lg" data-testid="ratio-chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. drivers of change (waterfall) -->
+<section class="section-sm" data-testid="an-drivers">
+  <div class="container">
+    <div class="an-head"><span class="an-step">2</span><div><h2>{% t "ما الذي حرّك التغير؟" "What drove the change?" %}</h2>
+      <p>{% t "تفكيك الفرق بين سنتين إلى مساهمة كل مكوّن: الأعمدة الخضراء زيادات والحمراء انخفاضات." "The difference between two years split into the contribution of each component: green bars are increases, red are decreases." %}</p></div></div>
+    <div class="card-x chart-card">
+      <div class="ch-head"><div class="d-flex flex-wrap gap-2 align-items-center">
+          <div class="seg" data-group="wf" id="wfSeg" role="group"><button class="active" data-value="spend" aria-pressed="true">{% t "النفقات" "Spending" %}</button><button data-value="rev">{% t "الإيرادات" "Revenue" %}</button></div>
+          <label class="an-year"><span>{% t "من" "From" %}</span><select class="form-select form-select-sm" id="wfFrom" data-testid="wf-from"></select></label>
+          <label class="an-year"><span>{% t "إلى" "To" %}</span><select class="form-select form-select-sm" id="wfTo" data-testid="wf-to"></select></label></div>
+        <div class="ch-tools"><button class="tool-btn" data-png="#wfChart" data-name="drivers" title="PNG"><i class="bi bi-image"></i></button></div></div>
+      <div id="wfChart" class="chart lg" data-testid="waterfall"></div>
+      <div class="an-insight" id="wfNote" data-testid="wf-note"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. structure over time + 4. growth gap -->
+<section class="section-sm">
+  <div class="container">
+    <div class="an-head"><span class="an-step">3</span><div><h2>{% t "بنية الإنفاق وتوازن النمو" "Spending structure and growth balance" %}</h2>
+      <p>{% t "كيف تغيّر توزيع الإنفاق عبر السنوات، وهل نمت الإيرادات بوتيرة النفقات نفسها؟" "How the spending mix shifted over the years, and whether revenue kept pace with spending." %}</p></div></div>
+    <div class="row g-4">
+      <div class="col-xl-7"><div class="card-x chart-card h-100" data-testid="an-structure">
+        <div class="ch-head"><div><h3>{% t "تركيب النفقات حسب الطبيعة الاقتصادية" "Spending by economic nature" %}</h3><p class="ch-sub">{% t "التصنيف الاقتصادي للنفقات الجارية مع النفقات الرأسمالية" "Economic classification of current spending, plus capital spending" %}</p></div>
+          <div class="ch-tools"><div class="seg" data-group="st" id="stSeg" role="group"><button class="active" data-value="share" aria-pressed="true">%</button><button data-value="abs">{% t "دينار" "JOD" %}</button></div></div></div>
+        <div id="stChart" class="chart lg" data-testid="structure-chart"></div>
+      </div></div>
+      <div class="col-xl-5"><div class="card-x chart-card h-100" data-testid="an-gap">
+        <div class="ch-head"><div><h3>{% t "فجوة النمو" "Growth gap" %}</h3><p class="ch-sub">{% t "النمو السنوي للإيرادات والنفقات (%)" "Annual growth of revenue and spending (%)" %}</p></div></div>
+        <div id="gapChart" class="chart lg" data-testid="gap-chart"></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. ministries growth map + 6. ranks -->
+<section class="section-sm">
+  <div class="container">
+    <div class="an-head"><span class="an-step">4</span><div><h2>{% t "خريطة نمو الوزارات والدوائر" "Ministries growth map" %}</h2>
+      <p>{% t "كل فقاعة جهة حكومية: المحور الأفقي متوسط النمو السنوي المركّب، والعمودي حجم الموازنة، وحجم الفقاعة حصتها. اضغط على فقاعة لفتح صفحة الجهة." "Each bubble is a government body: horizontal axis is compound annual growth, vertical is budget size, bubble size its share. Click a bubble to open its page." %}</p></div></div>
+    <div class="card-x chart-card">
+      <div class="ch-head"><div class="d-flex flex-wrap gap-2 align-items-center">
+          <label class="an-year"><span>{% t "سنة الأساس" "Base year" %}</span><select class="form-select form-select-sm" id="bbFrom" data-testid="bb-from"></select></label>
+          <label class="an-year"><span>{% t "سنة المقارنة" "Compare year" %}</span><select class="form-select form-select-sm" id="bbTo" data-testid="bb-to"></select></label>
+          <div class="seg" data-group="bbn" id="bbN" role="group"><button data-value="15">15</button><button class="active" data-value="30" aria-pressed="true">30</button><button data-value="60">60</button></div></div>
+        <div class="ch-tools"><button class="tool-btn" data-png="#bbChart" data-name="growth-map" title="PNG"><i class="bi bi-image"></i></button></div></div>
+      <div id="bbChart" class="chart xl" data-testid="bubble-chart"></div>
+      <div class="an-player" data-testid="bb-player">
+        <button type="button" class="an-play" id="bbPlay" aria-label="{% t 'تشغيل' 'Play' %}" data-testid="bb-play"><i class="bi bi-play-fill"></i></button>
+        <div class="an-units"><span class="an-play-lbl">{% t "وحدة الحركة" "Step" %}</span>
+          <div class="seg seg-sm" data-group="bbUnit" id="bbUnit" role="group" data-testid="bb-unit">
+            <button data-value="day">{% t "يوم" "Day" %}</button><button data-value="month">{% t "شهر" "Month" %}</button><button data-value="quarter">{% t "ربع سنة" "Quarter" %}</button><button data-value="half">{% t "6 أشهر" "6 months" %}</button><button class="active" data-value="year" aria-pressed="true">{% t "سنة" "Year" %}</button></div></div>
+        <input type="range" class="form-range" id="bbSlider" step="1" aria-label="{% t 'الفترة' 'Period' %}" data-testid="bb-slider">
+        <div class="an-play-yr"><b class="num" id="bbYear" data-testid="bb-year"></b><small id="bbPeriod" data-testid="bb-period"></small></div>
+      </div>
+      <p class="an-est small" id="bbEst" hidden><i class="bi bi-info-circle"></i> {% t "بيانات الموازنة سنوية؛ المواقع داخل السنة تقديرية محسوبة بالاستيفاء بين رقمين سنويين لإظهار الحركة بسلاسة، والأرقام الرسمية هي أرقام السنوات الكاملة." "Budget data are annual: positions within a year are interpolated between two annual figures to show smooth motion; official figures are the whole-year values." %}</p>
+      <div class="an-quads" id="bbQuads"></div>
+    </div>
+    <div class="row g-4 mt-1">
+      <div class="col-xl-7"><div class="card-x chart-card h-100" data-testid="an-rank">
+        <div class="ch-head"><div><h3>{% t "تغيّر ترتيب أكبر عشر جهات" "Rank changes of the ten largest bodies" %}</h3><p class="ch-sub">{% t "الترتيب حسب حجم الموازنة في كل سنة" "Rank by budget size in each year" %}</p></div></div>
+        <div id="rankChart" class="chart xl" data-testid="rank-chart"></div>
+      </div></div>
+      <div class="col-xl-5"><div class="card-x chart-card h-100" data-testid="an-radar">
+        <div class="ch-head"><div><h3>{% t "بصمة الإنفاق: مقارنة سنتين" "Spending fingerprint: two years" %}</h3><p class="ch-sub">{% t "حصة كل مكوّن من إجمالي النفقات: قبل ثماني سنوات مقابل سنة المقارنة" "Share of each component in total spending: eight years earlier vs the selected year" %}</p></div></div>
+        <div id="radarChart" class="chart xl" data-testid="radar-chart"></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+<section class="section-sm pb-5"><div class="container"><p class="src-note m-0"><i class="bi bi-info-circle"></i>{% t "المصدر: قوانين الموازنة العامة وخلاصاتها المنشورة لدى الدائرة. تُستخدم القيمة الفعلية متى توفرت، ثم إعادة التقدير، ثم المقدّر، ثم التأشيري." "Source: General Budget laws and their published summaries. Actual values are used when available, then re-estimates, estimates and indicative figures." %}</p></div></section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var D = JSON.parse(document.getElementById('anData').textContent), EN = GBD.LANG === 'en', RTL = GBD.RTL, PAL = GBD.PALETTE;
+  var F = window.GBDfmt, Y = D.years, money = function (v) { return F.money(v); };
+  var GOOD = '#2f7d4c', BAD = '#b5443d';
+  function idx(y) { return Y.indexOf(+y); }
+  function opts(sel, list, val) { sel.innerHTML = list.map(function (y) { return '<option value="' + y + '"' + (y == val ? ' selected' : '') + '>' + y + '</option>'; }).join(''); }
+  function seg(id, fn) { var g = document.getElementById(id); g.addEventListener('seg:change', function (e) { fn(e.detail); }); }
+  function catAxis(b, data) { return GBD.merge(GBD.axisCommon(b), { type: 'category', data: data, inverse: RTL, axisLabel: { color: b._ink2 } }); }
+  function valAxis(b, fmt) { return GBD.merge(GBD.axisCommon(b), { type: 'value', position: RTL ? 'right' : 'left', axisLabel: { formatter: fmt || GBD.axisMoney } }); }
+  var yearSel = document.getElementById('anYear');
+
+  /* ---------- 1. ratio cards + trends ---------- */
+  function spark(data, color) {
+    var v = data.filter(function (x) { return x !== null; }); if (v.length < 2) return '';
+    var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), w = 120, h = 34, n = data.length;
+    var pts = data.map(function (x, i) { return x === null ? null : [((RTL ? n - 1 - i : i) / (n - 1)) * w, h - 3 - ((x - mn) / ((mx - mn) || 1)) * (h - 6)]; }).filter(Boolean);
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" class="an-spark" aria-hidden="true"><polyline fill="none" stroke="' + color + '" stroke-width="2" points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/></svg>';
+  }
+  var ICON = { selfsuff: 'bi-shield-check', taxshare: 'bi-receipt', capshare: 'bi-building-up', interest: 'bi-bank2', grants: 'bi-globe2', deficit_gdp: 'bi-graph-down-arrow' };
+  function ratioCards() {
+    var i = idx(yearSel.value);
+    document.getElementById('ratioCards').innerHTML = D.ratios.map(function (r, k) {
+      var v = r.data[i], p = i > 0 ? r.data[i - 1] : null, d = (v !== null && p !== null) ? v - p : null;
+      var better = d === null ? null : (r.good === 'up' ? d > 0 : d < 0), col = PAL[k % PAL.length];
+      return '<div class="an-ratio" style="--c:' + col + '" data-testid="ratio-' + r.key + '"><div class="t"><i class="bi ' + ICON[r.key] + '"></i><span>' + r.name + '</span></div>' +
+        '<div class="v num">' + (v === null ? '—' : v.toFixed(1) + '%') + '</div>' +
+        (d === null ? '<div class="d">—</div>' : '<div class="d ' + (better ? 'good' : 'bad') + '">' + (d >= 0 ? '▲' : '▼') + ' ' + Math.abs(d).toFixed(1) + (EN ? ' pp' : ' نقطة') + ' <small>' + (EN ? 'vs ' : 'عن ') + Y[i - 1] + '</small></div>') +
+        spark(r.data, col) + '</div>';
+    }).join('');
+  }
+  var shown = { selfsuff: 1, taxshare: 1, interest: 1, deficit_gdp: 1 };
+  var pick = document.getElementById('ratioPick');
+  pick.innerHTML = D.ratios.map(function (r, k) { return '<button type="button" data-k="' + r.key + '" style="--c:' + PAL[k % PAL.length] + '" class="' + (shown[r.key] ? 'on' : '') + '"><span class="dot"></span>' + r.name + '</button>'; }).join('');
+  pick.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var k = b.dataset.k; if (shown[k]) delete shown[k]; else shown[k] = 1; b.classList.toggle('on', !!shown[k]); ratioChart(); });
+  function ratioChart() {
+    GBD.mount('#ratioChart', function (b) {
+      var sel = +yearSel.value;
+      var ser = D.ratios.map(function (r, k) { return { r: r, k: k }; }).filter(function (o) { return shown[o.r.key]; }).map(function (o) {
+        var s = { name: o.r.name, type: 'line', smooth: true, symbol: 'circle', symbolSize: 7, data: o.r.data, connectNulls: true, color: PAL[o.k % PAL.length], lineStyle: { width: 3 },
+          label: { show: b._show, position: 'top', formatter: function (p) { return p.value === null ? '' : (+p.value).toFixed(1); }, fontSize: 10.5, color: b._ink }, labelLayout: { hideOverlap: true } };
+        if (o.r.ref) s.markLine = { silent: true, symbol: 'none', lineStyle: { color: o.r.ref ? PAL[o.k % PAL.length] : b._line, type: 'dashed' }, label: { formatter: o.r.ref + '%', color: b._ink2 }, data: [{ yAxis: o.r.ref }] };
+        return s;
+      });
+      if (ser[0]) ser[0].markArea = { silent: true, itemStyle: { color: 'rgba(201,161,59,.10)' }, data: [[{ xAxis: String(sel) }, { xAxis: String(sel) }]] };
+      return GBD.merge(b, { legend: { show: false }, tooltip: { trigger: 'axis', valueFormatter: function (v) { return v === null ? '—' : (+v).toFixed(1) + '%'; } },
+        grid: { top: 30, left: 14, right: 14, bottom: 8 }, xAxis: catAxis(b, Y.map(String)), yAxis: valAxis(b, function (v) { return v + '%'; }), series: ser });
+    });
+  }
+
+  /* ---------- 2. waterfall ---------- */
+  var wfMode = 'spend', wfFrom = document.getElementById('wfFrom'), wfTo = document.getElementById('wfTo');
+  function wfYears() { return wfMode === 'spend' ? D.comp_years : Y; }
+  function wfFill() { var ys = wfYears(), t = Math.min(+yearSel.value, ys[ys.length - 1]); if (ys.indexOf(t) < 0) t = ys[ys.length - 1]; opts(wfFrom, ys, ys[Math.max(0, ys.indexOf(t) - 5)]); opts(wfTo, ys, t); }
+  function waterfall() {
+    var ys = wfYears(), a = ys.indexOf(+wfFrom.value), z = ys.indexOf(+wfTo.value);
+    var comps = wfMode === 'spend' ? D.spend : D.revenue, tot = function (j) { var s = 0; comps.forEach(function (c) { s += c.data[j] || 0; }); return s; };
+    var A = tot(a), Z = tot(z), cats = [String(ys[a])], helper = [0], up = ['-'], down = ['-'], ends = [A], run = A, rows = [];
+    comps.forEach(function (c) { var d = (c.data[z] || 0) - (c.data[a] || 0); rows.push({ name: c.name, d: d }); });
+    rows.sort(function (x, y) { return Math.abs(y.d) - Math.abs(x.d); });
+    rows.forEach(function (r) {
+      cats.push(r.name); ends.push('-');
+      if (r.d >= 0) { helper.push(run); up.push(r.d); down.push('-'); run += r.d; } else { run += r.d; helper.push(run); down.push(-r.d); up.push('-'); }
+    });
+    cats.push(String(ys[z])); helper.push(0); up.push('-'); down.push('-'); ends.push(Z);
+    var narrow = document.getElementById('wfChart').clientWidth < 640;
+    GBD.mount('#wfChart', function (b) {
+      var lbl = function (pos) { return { show: true, position: pos, fontSize: narrow ? 9.5 : 11, fontWeight: 700, color: b._ink, formatter: function (p) { return p.value === '-' ? '' : (p.seriesName === 'down' ? '−' : (p.seriesName === 'up' ? '+' : '')) + GBD.short(p.value, Math.max(A, Z)); } }; };
+      return GBD.merge(b, { legend: { show: false },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) { var p = ps.filter(function (x) { return x.seriesName !== 'helper' && x.value !== '-'; })[0]; if (!p) return ''; return '<b>' + p.name + '</b><br>' + (p.seriesName === 'down' ? '−' : p.seriesName === 'up' ? '+' : '') + money(p.value); } },
+        grid: { top: 24, left: 10, right: 10, bottom: 8 },
+        xAxis: GBD.merge(catAxis(b, cats), { axisLabel: { interval: 0, width: narrow ? 60 : 96, overflow: 'break', fontSize: narrow ? 10 : 11.5, lineHeight: 15 } }),
+        yAxis: valAxis(b),
+        series: [
+          { name: 'helper', type: 'bar', stack: 'w', data: helper, itemStyle: { color: 'transparent' }, emphasis: { disabled: true }, tooltip: { show: false } },
+          { name: 'ends', type: 'bar', stack: 'w', data: ends, itemStyle: { color: PAL[2], borderRadius: [6, 6, 0, 0] }, label: lbl('top'), barMaxWidth: 46 },
+          { name: 'up', type: 'bar', stack: 'w', data: up, itemStyle: { color: GOOD, borderRadius: 4 }, label: lbl('top'), barMaxWidth: 46 },
+          { name: 'down', type: 'bar', stack: 'w', data: down, itemStyle: { color: BAD, borderRadius: 4 }, label: lbl('bottom'), barMaxWidth: 46 }
+        ] });
+    }, { values: false });
+    var top = rows[0], ch = Z - A, pc = A ? ch / A * 100 : 0;
+    document.getElementById('wfNote').innerHTML = '<i class="bi bi-lightbulb"></i> ' + (EN
+      ? 'Between ' + ys[a] + ' and ' + ys[z] + ', total ' + (wfMode === 'spend' ? 'spending' : 'revenue') + ' ' + (ch >= 0 ? 'rose' : 'fell') + ' by <b>' + money(Math.abs(ch)) + '</b> (' + F.pct(Math.abs(pc)) + '). The largest driver was <b>' + top.name + '</b> (' + (top.d >= 0 ? '+' : '−') + money(Math.abs(top.d)) + ', ' + F.pct(Math.abs(top.d / (ch || 1) * 100)) + ' of the change).'
+      : 'بين عامي ' + ys[a] + ' و' + ys[z] + (ch >= 0 ? ' ارتفع' : ' انخفض') + ' إجمالي ' + (wfMode === 'spend' ? 'النفقات' : 'الإيرادات') + ' بمقدار <b>' + money(Math.abs(ch)) + '</b> (' + F.pct(Math.abs(pc)) + ')، وكان المحرك الأكبر <b>' + top.name + '</b> (' + (top.d >= 0 ? '+' : '−') + money(Math.abs(top.d)) + '، أي ' + F.pct(Math.abs(top.d / (ch || 1) * 100)) + ' من التغير).');
+  }
+  seg('wfSeg', function (v) { wfMode = v; wfFill(); waterfall(); });
+  wfFrom.addEventListener('change', waterfall); wfTo.addEventListener('change', waterfall);
+
+  /* ---------- 3. structure (stacked area) ---------- */
+  var stMode = 'share';
+  function structure() {
+    var ys = D.comp_years, totals = ys.map(function (y, j) { var s = 0; D.spend.forEach(function (c) { s += c.data[j] || 0; }); return s; });
+    GBD.mount('#stChart', function (b) {
+      return GBD.merge(GBD.merge(b, { legend: { show: true, type: 'scroll', top: 0 },
+        tooltip: { trigger: 'axis', formatter: function (ps) { return '<b>' + ps[0].axisValue + '</b>' + ps.slice().reverse().map(function (p) { var j = p.dataIndex, raw = D.spend[p.seriesIndex].data[j]; return GBD.tipRow(p.color, p.seriesName, money(raw) + ' · ' + F.pct(raw / totals[j] * 100)); }).join(''); } },
+        grid: { top: 56, left: 10, right: 10, bottom: 8 }, xAxis: GBD.merge(catAxis(b, ys.map(String)), { boundaryGap: false }),
+        yAxis: valAxis(b, stMode === 'share' ? function (v) { return v + '%'; } : GBD.axisMoney),
+        series: D.spend.map(function (c, k) {
+          return { name: c.name, type: 'line', stack: 'all', smooth: .25, symbol: 'none', color: PAL[k % PAL.length], lineStyle: { width: 1 }, areaStyle: { opacity: .9 },
+            emphasis: { focus: 'series' }, data: c.data.map(function (v, j) { return stMode === 'share' ? +(v / totals[j] * 100).toFixed(2) : v; }),
+            label: { show: b._show && k < 8, position: 'inside', fontSize: 9.5, color: '#fff', rich: { p: { backgroundColor: 'rgba(20,33,61,.78)', color: '#fff', padding: [1, 4], borderRadius: 3, fontWeight: 700, fontSize: 9.5 } }, formatter: function (p) { return stMode === 'share' && p.value >= 6 && p.dataIndex % 2 === 0 ? '{p|' + (+p.value).toFixed(0) + '%}' : ''; } } };
+        }) }), stMode === 'share' ? { yAxis: { max: 100 } } : {});
+    });
+  }
+  seg('stSeg', function (v) { stMode = v; structure(); });
+
+  /* ---------- 4. growth gap ---------- */
+  function gap() {
+    var g = function (arr) { return arr.map(function (v, i) { return i && v !== null && arr[i - 1] ? +((v - arr[i - 1]) / Math.abs(arr[i - 1]) * 100).toFixed(1) : null; }); };
+    var ys = Y.slice(1), rv = g(D.total_rev).slice(1), ex = g(D.total_exp).slice(1), gp = rv.map(function (r, i) { return r === null || ex[i] === null ? null : +(r - ex[i]).toFixed(1); });
+    GBD.mount('#gapChart', function (b) {
+      var lb = { show: b._show, position: 'top', fontSize: 9.5, color: b._ink, formatter: function (p) { return p.value === null ? '' : p.value; } };
+      return GBD.merge(b, { legend: { show: true, top: 0 }, tooltip: { trigger: 'axis', valueFormatter: function (v) { return v === null ? '—' : v + '%'; } },
+        grid: { top: 40, left: 10, right: 10, bottom: 8 }, xAxis: catAxis(b, ys.map(String)), yAxis: valAxis(b, function (v) { return v + '%'; }),
+        series: [
+          { name: EN ? 'Revenue growth' : 'نمو الإيرادات', type: 'bar', data: rv, color: '#0f7c7a', barMaxWidth: 14, itemStyle: { borderRadius: 3 }, label: lb },
+          { name: EN ? 'Spending growth' : 'نمو النفقات', type: 'bar', data: ex, color: '#c9a13b', barMaxWidth: 14, itemStyle: { borderRadius: 3 }, label: lb },
+          { name: EN ? 'Gap (revenue − spending)' : 'الفجوة (إيرادات − نفقات)', type: 'line', data: gp, color: PAL[2], symbol: 'circle', symbolSize: 6, lineStyle: { width: 2, type: 'dashed' },
+            markLine: { silent: true, symbol: 'none', data: [{ yAxis: 0 }], lineStyle: { color: b._ink3 }, label: { show: false } } }
+        ] });
+    });
+  }
+
+  /* ---------- 5. bubble: size vs growth, with a time player ---------- */
+  var bbFrom = document.getElementById('bbFrom'), bbTo = document.getElementById('bbTo'), bbN = 30, BB = null, bbTimer = null;
+  var bbPlay = document.getElementById('bbPlay'), bbSlider = document.getElementById('bbSlider'), bbYear = document.getElementById('bbYear'), bbPeriod = document.getElementById('bbPeriod');
+  var QL = EN ? ['Large & fast-growing', 'Large & slow-growing', 'Small & fast-growing', 'Small & slow-growing'] : ['كبيرة وسريعة النمو', 'كبيرة وبطيئة النمو', 'صغيرة وسريعة النمو', 'صغيرة وبطيئة النمو'];
+  var QI = ['bi-rocket-takeoff', 'bi-building', 'bi-graph-up-arrow', 'bi-pause-circle'], QC = ['c-green', 'c-navy', 'c-teal', 'c-orange'];
+  // time unit of the player: frames per year and milliseconds per frame
+  var UNITS = { day: { n: 365, ms: 45 }, month: { n: 12, ms: 380 }, quarter: { n: 4, ms: 750 }, half: { n: 2, ms: 1000 }, year: { n: 1, ms: 1300 } }, bbUnit = 'year';
+  var MONTHS = EN ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] : ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+  function tauOf(k) { return BB.a + (k + 1) / UNITS[bbUnit].n; }       // frame k -> fractional year index
+  function periodOf(tau) {                                              // label of the period that ends at tau
+    var u = UNITS[bbUnit].n, yi = Math.ceil(tau - 1e-9), j = Math.round((tau - (yi - 1)) * u); // j = 1..u inside year yi
+    var y = Y[yi];
+    if (u === 1) return { y: y, p: '' };
+    if (u === 2) return { y: y, p: EN ? (j === 1 ? 'First half' : 'Second half') : (j === 1 ? 'النصف الأول' : 'النصف الثاني') };
+    if (u === 4) return { y: y, p: (EN ? 'Q' : 'الربع ') + j };
+    if (u === 12) return { y: y, p: MONTHS[j - 1] };
+    var d = new Date(Date.UTC(y, 0, j)); return { y: y, p: d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] };
+  }
+  // value of an entity at a fractional time: official figure on whole years, geometric interpolation in between
+  function valAt(e, tau) {
+    var lo = Math.floor(tau + 1e-9), hi = Math.ceil(tau - 1e-9), v0 = e.data[lo], v1 = e.data[hi];
+    if (lo === hi) return v0 > 0 ? v0 : null;
+    if (!(v0 > 0) || !(v1 > 0)) return null;
+    return v0 * Math.pow(v1 / v0, tau - lo);
+  }
+  function bbFrame(tau) {
+    var a = BB.a, n = tau - a, est = Math.abs(tau - Math.round(tau)) > 1e-6, rows = BB.set.map(function (e) {
+      var v = valAt(e, tau), ok = v !== null && e.data[a] > 0;
+      return { key: e.key, name: e.name, sector: e.sector, color: e.color, v: ok ? v : null, g: ok ? (Math.pow(v / e.data[a], 1 / n) - 1) * 100 : null, est: est };
+    });
+    var live = rows.filter(function (r) { return r.v !== null; }), total = live.reduce(function (s, r) { return s + r.v; }, 0);
+    var gs = live.map(function (r) { return r.g; }).sort(function (x, y) { return x - y; }), vs = live.map(function (r) { return r.v; }).sort(function (x, y) { return x - y; });
+    return { tau: tau, est: est, rows: rows, total: total, med: gs.length ? gs[Math.floor(gs.length / 2)] : 0, vmed: vs.length ? vs[Math.floor(vs.length / 2)] : 1 };
+  }
+  /* label placement: each label tries the outward side, the other side, above, below — and takes the first spot
+     that is inside the chart and clear of every other label and bubble; if none is free the label is hidden */
+  var mctx = document.createElement('canvas').getContext('2d');
+  function placeLabels(data) {
+    var inst = echarts.getInstanceByDom(document.getElementById('bbChart')); if (!inst) return;
+    var W = inst.getWidth(), H = inst.getHeight(), pts = [], boxes = [];
+    mctx.font = '700 10.5px ' + (GBD.css('--font') || 'sans-serif');
+    try {
+      data.forEach(function (d) { if (!d.symbolSize) return; var p = inst.convertToPixel({ seriesIndex: 0 }, d.value);
+        if (!p || isNaN(p[0])) throw 0; d._p = p; pts.push(d); });
+    } catch (e) { return; }
+    function clear(bx, self) {
+      if (bx[0] < 2 || bx[1] < 2 || bx[0] + bx[2] > W - 2 || bx[1] + bx[3] > H - 28) return false;
+      for (var i = 0; i < boxes.length; i++) { var o = boxes[i]; if (bx[0] < o[0] + o[2] && bx[0] + bx[2] > o[0] && bx[1] < o[1] + o[3] && bx[1] + bx[3] > o[1]) return false; }
+      for (var j = 0; j < pts.length; j++) { var d = pts[j]; if (d === self) continue; var r = d.symbolSize / 2,
+        cx = Math.max(bx[0], Math.min(d._p[0], bx[0] + bx[2])), cy = Math.max(bx[1], Math.min(d._p[1], bx[1] + bx[3]));
+        if ((cx - d._p[0]) * (cx - d._p[0]) + (cy - d._p[1]) * (cy - d._p[1]) < r * r * 0.9) return false; }
+      return true;
+    }
+    pts.filter(function (d) { return d.label.show; }).sort(function (a, b) { return b.symbolSize - a.symbolSize; }).forEach(function (d) {
+      var nm = d.r.name.length > 22 ? d.r.name.slice(0, 21) + '…' : d.r.name, w = mctx.measureText(nm).width + 14, h = 19, r = d.symbolSize / 2, x = d._p[0], y = d._p[1];
+      var c = { right: [x + r + 6, y - h / 2, w, h], left: [x - r - 6 - w, y - h / 2, w, h], top: [x - w / 2, y - r - 5 - h, w, h], bottom: [x - w / 2, y + r + 5, w, h] };
+      var pref = d.label.position, order = [pref, pref === 'left' ? 'right' : 'left', 'top', 'bottom'], pick = null;
+      for (var i = 0; i < order.length && !pick; i++) if (clear(c[order[i]], d)) pick = order[i];
+      if (pick) { boxes.push(c[pick]); d.label.position = pick; d.label.distance = pick === 'top' || pick === 'bottom' ? 4 : 6; } else d.label.show = false;
+    });
+  }
+  function bbSeries(f, b) {
+    var lo = BB.lo, hi = BB.hi, narrow = document.getElementById('bbChart').clientWidth < 640;
+    var data = f.rows.map(function (r) {
+        var on = r.v !== null;
+        return { name: r.key, value: on ? [Math.max(lo, Math.min(hi, r.g)), r.v] : [0, BB.ymin], r: r, symbolSize: on ? Math.max(10, Math.sqrt(r.v / f.total) * 150) : 0,
+          itemStyle: { color: r.color, opacity: on ? .82 : 0, borderColor: '#fff', borderWidth: 1.5 }, label: { show: on && r.v / f.total > (narrow ? 0.06 : 0.025), position: ((r.g >= f.med) === RTL) ? 'left' : 'right' } };
+      });
+    placeLabels(data);
+    return {
+      data: data,
+      markLine: { silent: true, symbol: 'none', animation: false, lineStyle: { color: b ? b._ink3 : '#7a869c', type: 'dashed' }, label: { color: b ? b._ink2 : '#5b6678', fontSize: 10.5, fontWeight: 700, position: 'start', distance: [0, -14], backgroundColor: GBD.dark() ? '#1b2440' : '#fff', padding: [2, 6], borderRadius: 4,
+          formatter: function (p) { return p.data.lbl; } },
+        data: [{ xAxis: +f.med.toFixed(2), lbl: (EN ? 'median ' : 'الوسيط ') + F.pct(f.med) }, { yAxis: f.vmed, lbl: '' }] }
+    };
+  }
+  function bbGraphic(tau) {
+    var pr = periodOf(tau), fill = GBD.dark() ? 'rgba(255,255,255,.06)' : 'rgba(20,33,61,.06)', font = GBD.css('--font') || 'sans-serif';
+    // watermark sits in the top corner away from the value axis (the emptiest area), behind every point
+    return [{ type: 'group', id: 'yr', right: RTL ? undefined : 100, left: RTL ? 52 : undefined, top: 46, silent: true, z: -10, zlevel: 0, children: [
+      { type: 'text', style: { text: String(pr.y), font: '800 52px ' + font, fill: fill } },
+      { type: 'text', top: 58, style: { text: pr.p, font: '700 18px ' + font, fill: fill } }] }];
+  }
+  function bbQuads(f) {
+    var q = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    f.rows.forEach(function (r) { if (r.v === null) return; var k = (r.v >= f.vmed ? 0 : 2) + (r.g >= f.med ? 0 : 1); q[k][0]++; q[k][1] += r.v; });
+    document.getElementById('bbQuads').innerHTML = q.map(function (x, k) { return '<div class="an-quad ' + QC[k] + '"><i class="bi ' + QI[k] + '"></i><div><b>' + QL[k] + '</b><span>' + x[0] + (EN ? ' bodies · ' : ' جهة · ') + F.pct(x[1] / (f.total || 1) * 100) + (EN ? ' of spending' : ' من الإنفاق') + '</span></div></div>'; }).join('');
+  }
+  function bbLabel(tau) {
+    var pr = periodOf(tau), est = Math.abs(tau - Math.round(tau)) > 1e-6;
+    bbYear.textContent = pr.y; bbPeriod.textContent = pr.p;
+    document.getElementById('bbEst').hidden = !est;
+  }
+  function bubble() {
+    bbStop();
+    var a = idx(bbFrom.value), z = idx(bbTo.value);
+    if (z - a <= 0) { var t0 = bbFrom.value; bbFrom.value = bbTo.value; bbTo.value = t0; a = idx(bbFrom.value); z = idx(bbTo.value); }
+    if (z - a <= 0) { z = Math.min(Y.length - 1, a + 1); bbTo.value = Y[z]; }
+    // the set of bodies is fixed for the whole animation: the largest ones in the comparison year
+    var set = D.entities.filter(function (e) { return e.data[a] > 0 && e.data[z] > 0; }).sort(function (x, y) { return y.data[z] - x.data[z]; }).slice(0, bbN);
+    BB = { a: a, z: z, set: set };
+    // fixed axes across every frame so that movement means change (whole years bound the interpolated values)
+    var gAll = [], vAll = [];
+    for (var t = a + 1; t <= z; t++) { bbFrame(t).rows.forEach(function (r) { if (r.v !== null) { gAll.push(r.g); vAll.push(r.v); } }); }
+    var g0 = bbFrame(a + 1 / 365).rows.filter(function (r) { return r.v !== null; }).map(function (r) { return r.g; });
+    BB.lo = Math.max(-25, Math.floor(Math.min.apply(null, gAll.concat([0])) - 2)); BB.hi = Math.min(40, Math.ceil(Math.max.apply(null, gAll.concat([0])) + 2));
+    BB.ymin = Math.pow(10, Math.floor(Math.log10(Math.min.apply(null, vAll)))); BB.ymax = Math.pow(10, Math.ceil(Math.log10(Math.max.apply(null, vAll))));
+    BB.K = (z - a) * UNITS[bbUnit].n;
+    bbSlider.min = 0; bbSlider.max = BB.K - 1; bbSlider.value = BB.K - 1; bbLabel(z);
+    var f = bbFrame(z);
+    GBD.mount('#bbChart', function (b) {
+      var cur = bbFrame(tauOf(+bbSlider.value));
+      return GBD.merge(b, { legend: { show: false }, animationDurationUpdate: Math.min(900, UNITS[bbUnit].ms * .9), animationEasingUpdate: bbUnit === 'day' ? 'linear' : 'cubicInOut',
+        tooltip: { trigger: 'item', formatter: function (p) { var r = p.data.r; if (!r || r.v === null) return ''; var pr = periodOf(tauOf(+bbSlider.value));
+          return '<b>' + r.name + '</b><br>' + GBD.tipRow(r.color, r.sector, '') + GBD.tipRow(PAL[2], (EN ? 'Budget ' : 'الموازنة ') + pr.y + (pr.p ? ' · ' + pr.p : ''), money(r.v)) +
+            GBD.tipRow('#2f7d4c', (EN ? 'Annual growth since ' : 'النمو السنوي المركّب منذ ') + Y[BB.a], F.pct(r.g)) + (r.est ? '<div style="margin-top:4px;color:#b88a1e;font-size:12px">' + (EN ? 'Interpolated between two annual figures' : 'قيمة تقديرية بين رقمين سنويين') + '</div>' : ''); } },
+        grid: { top: 30, left: 14, right: 26, bottom: 30 },
+        graphic: bbGraphic(tauOf(+bbSlider.value)),
+        xAxis: GBD.merge(GBD.axisCommon(b), { type: 'value', min: BB.lo, max: BB.hi, inverse: RTL, name: EN ? 'Compound annual growth %' : 'النمو السنوي المركّب %', nameLocation: 'middle', nameGap: 26, nameTextStyle: { color: b._ink3 }, axisLabel: { formatter: '{value}%' } }),
+        yAxis: GBD.merge(GBD.axisCommon(b), { type: 'log', logBase: 10, min: BB.ymin, max: BB.ymax, position: RTL ? 'right' : 'left', axisLabel: { formatter: GBD.axisMoney } }),
+        series: [GBD.merge({ type: 'scatter',
+          label: { position: 'right', distance: 6, fontSize: 10.5, fontWeight: 700, color: b._ink, backgroundColor: GBD.dark() ? 'rgba(20,28,48,.88)' : 'rgba(255,255,255,.92)',
+            borderColor: b._line, borderWidth: 1, borderRadius: 5, padding: [2, 6],
+            formatter: function (p) { var r = p.data.r; return r.name.length > 22 ? r.name.slice(0, 21) + '…' : r.name; } },
+          labelLine: { show: true, length2: 4, lineStyle: { color: b._ink3, width: 1 } },
+          labelLayout: { hideOverlap: true },
+          emphasis: { focus: 'self', label: { show: true } } }, bbSeries(cur, b))] });
+    }, { values: true });
+    var inst = echarts.getInstanceByDom(document.getElementById('bbChart'));
+    inst.off('click'); inst.on('click', function (p) { if (p.data && p.data.r) location.href = '/' + GBD.LANG + '/budget/entity/' + p.data.r.key; });
+    // second pass: the axes now exist, so labels can be placed against real pixel positions
+    inst.setOption({ series: [bbSeries(bbFrame(tauOf(+bbSlider.value)), { _ink3: GBD.css('--ink-3') })] });
+    bbQuads(f);
+  }
+  // move to frame k without rebuilding the chart, so the bubbles glide to their new places
+  var lastQuad = 0;
+  function bbGo(k) {
+    bbSlider.value = k;
+    var tau = tauOf(k), f = bbFrame(tau), inst = echarts.getInstanceByDom(document.getElementById('bbChart'));
+    bbLabel(tau);
+    if (inst) inst.setOption({ animationDurationUpdate: Math.min(900, UNITS[bbUnit].ms * .9), graphic: bbGraphic(tau), series: [bbSeries(f, { _ink3: GBD.css('--ink-3') })] });
+    var now = Date.now(); if (bbUnit !== 'day' || now - lastQuad > 400 || k === BB.K - 1) { bbQuads(f); lastQuad = now; }
+  }
+  function bbStop() { if (bbTimer) { clearInterval(bbTimer); bbTimer = null; } bbPlay.classList.remove('playing'); bbPlay.querySelector('i').className = 'bi bi-play-fill'; bbPlay.setAttribute('aria-label', EN ? 'Play' : 'تشغيل'); }
+  bbPlay.addEventListener('click', function () {
+    if (bbTimer) { bbStop(); return; }
+    var k = +bbSlider.value >= BB.K - 1 ? 0 : +bbSlider.value + 1;
+    bbPlay.classList.add('playing'); bbPlay.querySelector('i').className = 'bi bi-pause-fill'; bbPlay.setAttribute('aria-label', EN ? 'Pause' : 'إيقاف');
+    bbGo(k);
+    bbTimer = setInterval(function () { var n = +bbSlider.value + 1; if (n > BB.K - 1) { bbStop(); return; } bbGo(n); }, UNITS[bbUnit].ms);
+  });
+  bbSlider.addEventListener('input', function () { bbStop(); bbGo(+bbSlider.value); });
+  seg('bbUnit', function (v) {
+    var tau = BB ? tauOf(+bbSlider.value) : null, playing = !!bbTimer;
+    bbStop(); bbUnit = v; BB.K = (BB.z - BB.a) * UNITS[v].n; bbSlider.max = BB.K - 1;
+    var k = tau === null ? BB.K - 1 : Math.max(0, Math.min(BB.K - 1, Math.round((tau - BB.a) * UNITS[v].n) - 1));
+    bbGo(k); if (playing) bbPlay.click();
+  });
+  seg('bbN', function (v) { bbN = +v; bubble(); });
+  bbFrom.addEventListener('change', bubble); bbTo.addEventListener('change', bubble);
+
+  /* ---------- 6. rank (bump) ---------- */
+  function rank() {
+    var z = idx(yearSel.value), a = Math.max(0, z - 9), ys = Y.slice(a, z + 1);
+    var ranks = ys.map(function (y, j) { var col = a + j; return D.entities.filter(function (e) { return e.data[col] > 0; }).sort(function (x, y2) { return y2.data[col] - x.data[col]; }).map(function (e) { return e.key; }); });
+    var top = ranks[ranks.length - 1].slice(0, 10), byKey = {}; D.entities.forEach(function (e) { byKey[e.key] = e; });
+    var lab = document.getElementById('rankChart').clientWidth < 640 ? 110 : 190;
+    GBD.mount('#rankChart', function (b) {
+      return GBD.merge(b, { legend: { show: false }, tooltip: { trigger: 'item', formatter: function (p) { var e = byKey[p.seriesId]; return '<b>' + e.name + '</b><br>' + p.name + ': ' + (EN ? 'rank ' : 'الترتيب ') + p.value + '<br>' + money(e.data[a + p.dataIndex]); } },
+        grid: { top: 16, left: RTL ? lab : 20, right: RTL ? 20 : lab, bottom: 26, containLabel: false },
+        xAxis: GBD.merge(catAxis(b, ys.map(String)), { boundaryGap: false, splitLine: { show: true, lineStyle: { color: b._line, type: 'dashed' } } }),
+        yAxis: { type: 'value', inverse: true, min: 1, max: 12, interval: 1, show: false },
+        series: top.map(function (k, i) {
+          var e = byKey[k], data = ranks.map(function (r) { var p = r.indexOf(k); return p < 0 || p > 11 ? null : p + 1; });
+          return { id: k, name: e.name, type: 'line', data: data, smooth: .3, symbol: 'circle', symbolSize: 18, color: PAL[i % PAL.length], lineStyle: { width: 3.5 }, connectNulls: false,
+            label: { show: true, color: '#fff', fontSize: 9.5, fontWeight: 700, formatter: '{c}' }, emphasis: { focus: 'series' },
+            endLabel: { show: true, color: b._ink, fontSize: lab < 150 ? 10 : 11.5, fontWeight: 600, distance: 14, align: RTL ? 'right' : 'left', formatter: function () { var m = lab < 150 ? 14 : 24; return e.name.length > m ? e.name.slice(0, m - 1) + '…' : e.name; } } };
+        }) });
+    }, { values: false });
+  }
+
+  /* ---------- 7. share shift (dumbbell) ---------- */
+  function radar() {
+    var ys = D.comp_years, z = ys.indexOf(Math.min(+yearSel.value, ys[ys.length - 1])); if (z < 0) z = ys.length - 1;
+    var a = Math.max(0, z - 8), share = function (j) { var t = 0; D.spend.forEach(function (c) { t += c.data[j] || 0; }); return D.spend.map(function (c) { return +((c.data[j] || 0) / t * 100).toFixed(1); }); };
+    var sa = share(a), sz = share(z), order = D.spend.map(function (c, i) { return i; }).sort(function (x, y) { return sz[x] - sz[y]; });
+    var names = order.map(function (i) { return D.spend[i].name; }), A = order.map(function (i) { return sa[i]; }), Z = order.map(function (i) { return sz[i]; });
+    var lo = A.map(function (v, i) { return Math.min(v, Z[i]); }), span = A.map(function (v, i) { return +Math.abs(Z[i] - v).toFixed(1); });
+    var narrow = document.getElementById('radarChart').clientWidth < 420;
+    GBD.mount('#radarChart', function (b) {
+      return GBD.merge(b, { legend: { show: true, top: 0, data: [String(ys[a]), String(ys[z])] },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) { var j = ps[0].dataIndex, d = Z[j] - A[j]; return '<b>' + names[j] + '</b>' + GBD.tipRow('#c9a13b', String(ys[a]), A[j] + '%') + GBD.tipRow('#0f7c7a', String(ys[z]), Z[j] + '%') + GBD.tipRow(d >= 0 ? GOOD : BAD, EN ? 'Change' : 'التغير', (d >= 0 ? '+' : '') + d.toFixed(1) + (EN ? ' pp' : ' نقطة')); } },
+        grid: { top: 34, left: 10, right: 34, bottom: 8 },
+        xAxis: GBD.merge(GBD.axisCommon(b), { type: 'value', inverse: RTL, min: 0, max: function (v) { return Math.ceil(v.max * 1.3 / 5) * 5; }, axisLabel: { formatter: '{value}%', showMaxLabel: false } }),
+        yAxis: GBD.merge(GBD.axisCommon(b), { type: 'category', data: names, position: RTL ? 'right' : 'left', axisLabel: { width: narrow ? 90 : 130, overflow: 'break', fontSize: narrow ? 10.5 : 12 } }),
+        series: [
+          { type: 'bar', stack: 'd', data: lo, itemStyle: { color: 'transparent' }, silent: true, barWidth: 6, tooltip: { show: false } },
+          { type: 'bar', stack: 'd', data: span, barWidth: 6, itemStyle: { color: function (p) { return Z[p.dataIndex] >= A[p.dataIndex] ? 'rgba(47,125,76,.45)' : 'rgba(181,68,61,.45)'; }, borderRadius: 3 }, silent: true },
+          { name: String(ys[a]), type: 'scatter', data: A, symbolSize: 14, itemStyle: { color: '#c9a13b', borderColor: '#fff', borderWidth: 2 } },
+          { name: String(ys[z]), type: 'scatter', data: Z, symbolSize: 16, itemStyle: { color: '#0f7c7a', borderColor: '#fff', borderWidth: 2 },
+            label: { show: true, position: RTL ? 'left' : 'right', distance: 8, fontSize: 11, fontWeight: 700, color: b._ink, formatter: function (p) { var d = Z[p.dataIndex] - A[p.dataIndex]; return p.value + '%  ' + (d >= 0 ? '▲' : '▼') + Math.abs(d).toFixed(1); } } }
+        ] });
+    }, { values: false });
+  }
+
+  function all() { ratioCards(); ratioChart(); wfFill(); waterfall(); structure(); gap(); bubble(); rank(); radar(); }
+  var y0 = +yearSel.value; opts(bbFrom, Y, Y[Math.max(0, idx(y0) - 5)]); opts(bbTo, Y, y0);
+  yearSel.addEventListener('change', function () { var y = +yearSel.value; opts(bbFrom, Y, Y[Math.max(0, idx(y) - 5)]); opts(bbTo, Y, y); all(); });
+  all();
+  document.addEventListener('gbd:theme', function () { setTimeout(all, 0); });
+})();
+</script>
+{% endblock %}

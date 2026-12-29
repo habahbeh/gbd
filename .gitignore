@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+*.log
+/staticfiles/
+/media/
+/.playwright-mcp/
+/.claude/
+/tests/e2e_report.json
+# db.sqlite3 is deliberately committed: it is the demo site's data

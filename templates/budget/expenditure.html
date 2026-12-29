@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "النفقات العامة" "Public expenditures" %} {{ year }}{% endblock %}
+{% block content %}
+{% t "النفقات العامة" "Public expenditures" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 icon="bi-wallet2" c1=tx1 c1u="/"|add:LANG|add:"/budget/" tools=1 %}
+{% include "partials/dash_nav.html" with active="expenditure" %}
+<section class="section-sm">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-6 col-lg">{% include "partials/kpi.html" with k=kpi.total_exp key="total_exp" icon="bi-wallet2" %}</div>
+      <div class="col-6 col-lg">{% include "partials/kpi.html" with k=kpi.current_exp key="current_exp" icon="bi-arrow-repeat" %}</div>
+      <div class="col-6 col-lg">{% include "partials/kpi.html" with k=kpi.capital_exp key="capital_exp" icon="bi-building-up" cls="k-gold" %}</div>
+      <div class="col-6 col-lg">{% include "partials/kpi.html" with k=kpi.interest key="interest" icon="bi-bank2" %}</div>
+      <div class="col-12 col-lg">{% include "partials/kpi.html" with k=kpi.pensions key="pensions" icon="bi-people" %}</div>
+    </div>
+
+    <div class="card-x chart-card mt-4">
+      <div class="ch-head"><div><h3>{% t "النفقات حسب الوزارة والدائرة" "Spending by ministry & department" %}</h3><p class="ch-sub">{% t "أكبر 15 جهة — اضغط على أي عمود لفتح ملف الجهة" "Top 15 entities — click a bar to open its profile" %}</p></div>
+        <div class="ch-tools"><div class="seg" data-group="etype" id="etSeg"><button class="active" data-value="total">{% t "الإجمالي" "Total" %}</button><button data-value="current">{% t "جارية" "Current" %}</button><button data-value="capital">{% t "رأسمالية" "Capital" %}</button></div>
+          <button class="tool-btn" data-png="#entBars" data-name="entities"><i class="bi bi-image"></i></button></div></div>
+      <div id="entBars" class="chart" style="height:520px"></div>
+      <div class="text-center"><a class="btn btn-soft btn-sm" href="/{{ LANG }}/budget/entities?year={{ year }}">{% t "عرض جميع الجهات" "View all entities" %}</a></div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-6"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "حسب القطاع" "By sector" %}</h3><p class="ch-sub">{% t "اضغط للتعمق في جهات القطاع" "Click to drill into a sector" %}</p></div></div>
+        <div id="secTree" class="chart lg"></div>
+      </div></div>
+      <div class="col-lg-6"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "حسب الوظيفة (التصنيف الوظيفي)" "By function (COFOG)" %} <span id="funcYear" class="text-ink-3 small"></span></h3><p class="ch-sub">{% t "التعليم، الصحة، الدفاع، الحماية الاجتماعية…" "Education, health, defence, social protection…" %}</p></div></div>
+        <div id="funcSun" class="chart lg"></div>
+      </div></div>
+    </div>
+
+    <div class="card-x chart-card mt-4">
+      <div class="ch-head"><div><h3>{% t "التصنيف الاقتصادي للنفقات" "Economic classification" %}</h3><p class="ch-sub">{% t "الرواتب، السلع والخدمات، الفوائد، الدعم، المنافع الاجتماعية…" "Salaries, goods & services, interest, subsidies, social benefits…" %}</p></div>
+        <div class="ch-tools"><div class="seg" data-group="econ" id="ecSeg"><button class="active" data-value="current">{% t "جارية" "Current" %}</button><button data-value="capital">{% t "رأسمالية" "Capital" %}</button></div></div></div>
+      <div id="econBars" class="chart" style="height:440px"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var YEAR = {{ year }}, L = '/' + GBD.LANG;
+  function bars(type) {
+    GBD.api('expenditure', { year: YEAR, type: type }).then(function (d) {
+      var it = d.items.filter(function (r) { return r.value > 0; }).slice(0, 15);
+      var inst = GBD.barh('#entBars', it.map(function (r) { return { name: r.name, value: r.value, url: L + '/budget/entity/' + r.key, color: r.sector_color }; }), { labelWidth: 220 });
+      if (inst) { inst.off('click'); inst.on('click', function (p) { if (p.data && p.data.url) location.href = p.data.url; }); }
+    });
+  }
+  bars('total');
+  document.getElementById('etSeg').addEventListener('seg:change', function (e) { bars(e.detail); });
+  GBD.api('sectors', { year: YEAR }).then(function (d) { GBD.treemap('#secTree', d.items.map(function (s) { return { name: s.name.replace(/^قطاع\s*/, ''), value: s.value, color: s.color, children: s.children }; })); });
+  GBD.api('functional', { year: YEAR }).then(function (d) {
+    document.getElementById('funcYear').textContent = d.year !== YEAR ? '(' + d.year + ')' : '';
+    GBD.sunburst('#funcSun', d.items.map(function (s) { return { name: s.name, value: s.total, children: s.children.map(function (c) { return { name: c.name, value: c.total }; }) }; }));
+  });
+  var ECON;
+  function econ(kind) {
+    var rows = (ECON[kind] || []).filter(function (r) { return r.value > 0; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 14);
+    GBD.barh('#econBars', rows.map(function (r) { return { name: r.name, value: r.value }; }), { labelWidth: 230 });
+  }
+  GBD.api('economic', { year: YEAR }).then(function (d) { ECON = d; econ('current'); });
+  document.getElementById('ecSeg').addEventListener('seg:change', function (e) { econ(e.detail); });
+})();
+</script>
+{% endblock %}

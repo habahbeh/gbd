@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "البيانات المفتوحة" "Open data" %}{% endblock %}
+{% block content %}
+{% t "البيانات المفتوحة للموازنة العامة" "General Budget open data" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 icon="bi-database-down" c1=tx1 c1u="/"|add:LANG|add:"/budget/" %}
+{% include "partials/dash_nav.html" with active="open" no_year=1 %}
+<section class="section-sm pb-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="card-x card-pad mb-4">
+          <h2 class="h5"><i class="bi bi-cloud-download text-teal"></i> {% t "تنزيل كامل البيانات" "Download the full dataset" %}</h2>
+          <p class="text-ink-3 small">{% t "جميع الأرقام المستخرجة من الجداول الرئيسية لقوانين الموازنة العامة، بصيغة جاهزة للتحليل." "Every figure extracted from the main tables of the General Budget Laws, ready for analysis." %}</p>
+          <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" href="/api/export.xlsx" data-testid="dl-xlsx"><i class="bi bi-file-earmark-excel"></i> Excel (.xlsx)</a><a class="btn btn-soft" href="/api/export.csv" data-testid="dl-csv"><i class="bi bi-filetype-csv"></i> CSV</a></div>
+        </div>
+        <div class="card-x card-pad mb-4">
+          <h2 class="h5 mb-3"><i class="bi bi-table text-teal"></i> {% t "حسب الجدول" "By table" %}</h2>
+          <div class="table-wrap"><table class="table-x"><thead><tr><th>{% t "الجدول" "Table" %}</th><th>{% t "الرمز" "Code" %}</th><th class="r">{% t "تنزيل" "Download" %}</th></tr></thead><tbody>
+            {% for code, label in tables %}<tr><td class="fw-semibold">{{ label }}</td><td><code>{{ code }}</code></td><td class="r"><a href="/api/export.csv?table={{ code }}">CSV</a> · <a href="/api/export.xlsx?table={{ code }}">Excel</a></td></tr>{% endfor %}
+          </tbody></table></div>
+        </div>
+        <div class="card-x card-pad">
+          <h2 class="h5 mb-3"><i class="bi bi-code-slash text-teal"></i> {% t "واجهة البرمجة (API)" "API" %}</h2>
+          <p class="small text-ink-3">{% t "واجهات JSON عامة تغذي لوحات الموقع. أضف lang=en للحصول على الأسماء بالإنجليزية وyear لاختيار السنة." "Public JSON endpoints feeding the dashboards. Add lang=en for English names and year to pick a year." %}</p>
+          <div class="table-wrap"><table class="table-x" dir="ltr"><tbody>
+            <tr><td><a href="/api/summary" target="_blank"><code>/api/summary</code></a></td><td>{% t "خلاصة الموازنة لكل السنوات" "Budget summary, all years" %}</td></tr>
+            <tr><td><a href="/api/kpis?year={{ budget_year }}" target="_blank"><code>/api/kpis?year={{ budget_year }}</code></a></td><td>{% t "المؤشرات الرئيسية" "Key indicators" %}</td></tr>
+            <tr><td><a href="/api/revenue?year={{ budget_year }}" target="_blank"><code>/api/revenue?year=</code></a></td><td>{% t "بنود الإيرادات" "Revenue items" %}</td></tr>
+            <tr><td><a href="/api/expenditure?year={{ budget_year }}" target="_blank"><code>/api/expenditure?year=&amp;type=current|capital</code></a></td><td>{% t "نفقات الوزارات والدوائر" "Spending by entity" %}</td></tr>
+            <tr><td><a href="/api/functional?year={{ budget_year }}" target="_blank"><code>/api/functional?year=</code></a></td><td>{% t "التصنيف الوظيفي" "Functional classification" %}</td></tr>
+            <tr><td><a href="/api/economic?year={{ budget_year }}" target="_blank"><code>/api/economic?year=</code></a></td><td>{% t "التصنيف الاقتصادي" "Economic classification" %}</td></tr>
+            <tr><td><a href="/api/governorates?year={{ budget_year }}" target="_blank"><code>/api/governorates?year=</code></a></td><td>{% t "المحافظات" "Governorates" %}</td></tr>
+            <tr><td><a href="/api/financing?year={{ budget_year }}" target="_blank"><code>/api/financing?year=</code></a></td><td>{% t "مصادر واستخدامات التمويل" "Financing sources & uses" %}</td></tr>
+            <tr><td><a href="/api/entity/2701" target="_blank"><code>/api/entity/&lt;code&gt;</code></a></td><td>{% t "ملف جهة" "Entity profile" %}</td></tr>
+            <tr><td><a href="/api/ask?q=%D9%83%D9%85%20%D8%A7%D9%84%D8%B9%D8%AC%D8%B2" target="_blank"><code>/api/ask?q=</code></a></td><td>{% t "اسأل الموازنة" "Ask the Budget" %}</td></tr>
+          </tbody></table></div>
+        </div>
+      </div>
+      <aside class="col-lg-4">
+        <div class="card-x card-pad">
+          <h2 class="h6 fw-bold mb-3"><i class="bi bi-journal-check text-teal"></i> {% t "مصادر البيانات" "Data sources" %}</h2>
+          <div class="d-grid gap-2" data-testid="sources">{% for s in sources %}<div class="doc-row py-2"><span class="fi pdf"><i class="bi bi-file-earmark-pdf"></i></span><span><span class="t d-block">{{ s.title }}</span><span class="m"><span>{{ s.get_kind_display }}</span><span>{{ s.imported_at|date:"d/m/Y" }}</span></span></span>{% if s.source_url %}<a class="dl" href="{{ s.source_url }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}</div>{% endfor %}</div>
+          <p class="small text-ink-3 mt-3 mb-0">{% t "رخصة الاستخدام: يُسمح بإعادة الاستخدام مع ذكر المصدر «دائرة الموازنة العامة»." "Licence: free reuse with attribution to the General Budget Department." %}</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

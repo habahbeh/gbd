@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load gbd static %}
+{% block title %}{% t "منشئ التقارير والأشكال" "Report & chart builder" %}{% endblock %}
+{% block content %}
+{% t "منشئ التقارير والأشكال" "Report & chart builder" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 icon="bi-sliders" c1=tx1 c1u="/"|add:LANG|add:"/budget/" %}
+{% include "partials/dash_nav.html" with active="builder" %}
+<section class="section-sm pb-5 bd" id="bd" data-year="{{ year }}">
+  <div class="container">
+    <div class="bd-top" id="bdTop">
+      <div class="bd-mode" role="group" aria-label="{% t 'مستوى التحكم' 'Control level' %}" data-testid="bd-mode">
+        <button type="button" data-mode="simple" class="active" title="{% t 'للمواطن: أسئلة جاهزة وخيارات أساسية' 'For citizens: ready questions, basic options' %}"><i class="bi bi-person-heart"></i><span><b>{% t "مبسّط" "Simple" %}</b><small>{% t "خيارات أساسية" "Basic options" %}</small></span></button>
+        <button type="button" data-mode="pro" title="{% t 'للمختصين: كل المقاييس والأشكال والتحكم' 'For specialists: every measure, chart and control' %}"><i class="bi bi-cpu"></i><span><b>{% t "متقدم" "Advanced" %}</b><small>{% t "كل الأدوات" "Every tool" %}</small></span></button>
+      </div>
+      <div class="bd-actions">
+        <div class="bd-saved">
+          <button type="button" class="btn btn-soft btn-sm" id="bdSave" data-testid="bd-save"><i class="bi bi-bookmark-plus"></i><span>{% t "حفظ" "Save" %}</span></button>
+          <div class="dropdown"><button class="btn btn-soft btn-sm dropdown-toggle" data-bs-toggle="dropdown" type="button" id="bdSavedBtn"><i class="bi bi-collection"></i><span>{% t "تقاريري" "My reports" %}</span></button><ul class="dropdown-menu dropdown-menu-end" id="bdSavedList"></ul></div>
+          <button type="button" class="btn btn-soft btn-sm" id="bdLink" data-testid="bd-link"><i class="bi bi-link-45deg"></i><span>{% t "نسخ الرابط" "Copy link" %}</span></button>
+        </div>
+        <span class="bd-sep" aria-hidden="true"></span>
+        <div class="dropdown bd-export" data-testid="bd-export">
+          <button class="btn btn-sm bd-btn-export dropdown-toggle" data-bs-toggle="dropdown" type="button" aria-expanded="false"><i class="bi bi-box-arrow-up"></i><span>{% t "تصدير" "Export" %}</span></button>
+          <ul class="dropdown-menu dropdown-menu-end bd-export-menu">
+            <li><button type="button" class="dropdown-item" data-e="xls"><i class="bi bi-file-earmark-excel c-green"></i><span><b>Excel</b><small>{% t "البيانات والإحصاءات وإعدادات التقرير" "Data, statistics and report settings" %}</small></span></button></li>
+            <li><button type="button" class="dropdown-item" data-e="png"><i class="bi bi-image c-blue"></i><span><b>{% t "صورة PNG" "PNG image" %}</b><small>{% t "الشكل بدقة عالية" "The chart in high resolution" %}</small></span></button></li>
+            <li><button type="button" class="dropdown-item" data-e="csv"><i class="bi bi-filetype-csv c-teal"></i><span><b>CSV</b><small>{% t "جدول البيانات نصاً" "The data table as text" %}</small></span></button></li>
+            <li><button type="button" class="dropdown-item" data-e="json"><i class="bi bi-filetype-json c-purple"></i><span><b>JSON</b><small>{% t "للمطورين والأنظمة" "For developers and systems" %}</small></span></button></li>
+          </ul>
+        </div>
+        <button type="button" class="btn btn-sm bd-btn-print" data-print><i class="bi bi-printer"></i><span>{% t "طباعة / PDF" "Print / PDF" %}</span></button>
+      </div>
+    </div>
+
+    <div class="bd-templates" id="bdTemplates" data-testid="bd-templates">
+      <span class="bd-tpl-h"><i class="bi bi-lightbulb"></i> {% t "أسئلة جاهزة" "Ready questions" %}</span>
+      <div class="bd-tpl-grid" id="bdTplGrid"></div>
+    </div>
+
+    <div class="row g-4">
+      <aside class="col-lg-4"><div class="bd-panel" id="bdPanel" data-testid="bd-panel">
+        <div class="bd-tabs" role="tablist" id="bdTabs" data-testid="bd-tabs" aria-label="{% t 'خطوات بناء التقرير' 'Report steps' %}">
+          <button type="button" role="tab" class="c-teal" data-step="0"><i class="bi bi-database"></i><span class="n">1</span><b>{% t "البيانات" "Data" %}</b><small data-sum></small></button>
+          <button type="button" role="tab" class="c-blue" data-step="1"><i class="bi bi-ui-checks"></i><span class="n">2</span><b>{% t "العناصر" "Items" %}</b><small data-sum></small></button>
+          <button type="button" role="tab" class="c-gold" data-step="2"><i class="bi bi-calendar-range"></i><span class="n">3</span><b>{% t "الفترة" "Period" %}</b><small data-sum></small></button>
+          <button type="button" role="tab" class="c-purple bd-pro" data-step="3"><i class="bi bi-rulers"></i><span class="n">4</span><b>{% t "المقياس" "Measure" %}</b><small data-sum></small></button>
+          <button type="button" role="tab" class="c-orange" data-step="4"><i class="bi bi-bar-chart-line"></i><span class="n" data-n-simple="4">5</span><b>{% t "الشكل" "Chart" %}</b><small data-sum></small></button>
+          <button type="button" role="tab" class="c-green" data-step="5"><i class="bi bi-sliders"></i><span class="n" data-n-simple="5">6</span><b>{% t "الخيارات" "Options" %}</b><small data-sum></small></button>
+        </div>
+        <div class="bd-step c-teal"><div class="bd-step-h"><span class="n">1</span><h3>{% t "البيانات" "Data" %}</h3></div>
+          <div class="bd-ds" id="bdDatasets" role="radiogroup" data-testid="bd-datasets"></div></div>
+
+        <div class="bd-step c-blue"><div class="bd-step-h"><span class="n">2</span><h3>{% t "العناصر" "Items" %}</h3><span class="bd-count" id="bdItemCount"></span></div>
+          <label class="bd-search"><i class="bi bi-search"></i><input type="search" id="bdItemSearch" class="form-control form-control-sm" placeholder="{% t 'ابحث في العناصر…' 'Search items…' %}"></label>
+          <div class="bd-quick" id="bdQuick">
+            <button type="button" data-q="top5">{% t "أكبر 5" "Top 5" %}</button><button type="button" data-q="top10">{% t "أكبر 10" "Top 10" %}</button>
+            <button type="button" data-q="all">{% t "الكل" "All" %}</button><button type="button" data-q="none">{% t "مسح" "Clear" %}</button></div>
+          <div class="bd-items" id="bdItems" data-testid="bd-items"></div></div>
+
+        <div class="bd-step c-gold"><div class="bd-step-h"><span class="n">3</span><h3>{% t "الفترة" "Period" %}</h3></div>
+          <div class="bd-years"><label>{% t "من" "From" %}<select id="bdFrom" class="form-select form-select-sm" data-testid="bd-from"></select></label>
+            <label>{% t "إلى" "To" %}<select id="bdTo" class="form-select form-select-sm" data-testid="bd-to"></select></label></div>
+          <div class="bd-presets" id="bdYearPresets">
+            <button type="button" data-p="last">{% t "آخر سنة" "Latest year" %}</button><button type="button" data-p="5">{% t "آخر 5 سنوات" "Last 5 years" %}</button><button type="button" data-p="actual">{% t "الفعلي فقط" "Actuals only" %}</button><button type="button" data-p="all">{% t "كل السنوات" "All years" %}</button></div>
+          <p class="bd-hint" id="bdYearHint"></p></div>
+
+        <div class="bd-step c-purple bd-pro"><div class="bd-step-h"><span class="n">4</span><h3>{% t "المقياس" "Measure" %}</h3></div>
+          <div class="bd-seg" id="bdMeasure" data-testid="bd-measure">
+            <button type="button" data-m="value" class="active"><i class="bi bi-cash"></i>{% t "القيمة" "Value" %}</button>
+            <button type="button" data-m="share"><i class="bi bi-pie-chart"></i>{% t "الحصة %" "Share %" %}</button>
+            <button type="button" data-m="growth"><i class="bi bi-graph-up-arrow"></i>{% t "النمو السنوي %" "Annual growth %" %}</button>
+            <button type="button" data-m="index"><i class="bi bi-bar-chart-steps"></i>{% t "مؤشر (الأساس = 100)" "Index (base = 100)" %}</button>
+            <button type="button" data-m="diff"><i class="bi bi-plus-slash-minus"></i>{% t "الفرق عن سنة البداية" "Change since start" %}</button></div></div>
+
+        <div class="bd-step c-orange"><div class="bd-step-h"><span class="n" data-n-simple="4">5</span><h3>{% t "نوع الشكل" "Chart type" %}</h3></div>
+          <div class="bd-charts" id="bdCharts" data-testid="bd-charts"></div></div>
+
+        <div class="bd-step c-green"><div class="bd-step-h"><span class="n" data-n-simple="5">6</span><h3>{% t "الخيارات" "Options" %}</h3></div>
+          <div class="bd-opts">
+            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="bdValues" checked><span>{% t "إظهار القيم على الشكل" "Show values on the chart" %}</span></label>
+            <label class="form-check form-switch bd-pro"><input class="form-check-input" type="checkbox" id="bdLegend" checked><span>{% t "إظهار وسيلة الإيضاح" "Show legend" %}</span></label>
+            <label class="bd-pro">{% t "الترتيب" "Sort" %}<select id="bdSort" class="form-select form-select-sm"><option value="desc">{% t "من الأكبر للأصغر" "Largest first" %}</option><option value="asc">{% t "من الأصغر للأكبر" "Smallest first" %}</option><option value="name">{% t "أبجدي" "Alphabetical" %}</option></select></label>
+            <label class="bd-pro">{% t "وحدة العرض" "Display unit" %}<select id="bdUnit" class="form-select form-select-sm"><option value="auto">{% t "تلقائي" "Automatic" %}</option><option value="1">{% t "دينار" "JOD" %}</option><option value="1e3">{% t "ألف دينار" "Thousand JOD" %}</option><option value="1e6">{% t "مليون دينار" "Million JOD" %}</option><option value="1e9">{% t "مليار دينار" "Billion JOD" %}</option></select></label>
+            <label>{% t "عنوان التقرير" "Report title" %}<input id="bdTitle" class="form-control form-control-sm" placeholder="{% t 'يُولَّد تلقائياً' 'Generated automatically' %}"></label>
+          </div></div>
+        <div class="bd-step-nav" id="bdStepNav">
+          <button type="button" class="btn btn-soft btn-sm" data-go="-1"><i class="bi bi-arrow-{% t 'right' 'left' %}"></i> {% t "السابق" "Previous" %}</button>
+          <span class="bd-step-dots" aria-hidden="true"></span>
+          <button type="button" class="btn btn-primary btn-sm" data-go="1">{% t "التالي" "Next" %} <i class="bi bi-arrow-{% t 'left' 'right' %}"></i></button>
+        </div>
+      </div></aside>
+
+      <div class="col-lg-8">
+        <div class="bd-out card-x" id="bdOut" data-testid="bd-output">
+          <div class="bd-out-h">
+            <div><span class="bd-kicker" id="bdKicker"></span><h2 id="bdOutTitle" data-testid="bd-title">—</h2><p id="bdOutSub" class="ch-sub m-0"></p></div>
+
+          </div>
+          <div class="bd-warn" id="bdWarn" hidden></div>
+          <div id="bdChart" class="bd-chart" data-testid="bd-chart"></div>
+          <div id="bdTableView" class="bd-tableview" hidden></div>
+          <div class="bd-stats" id="bdStats" data-testid="bd-stats"></div>
+          <div class="bd-insights" id="bdInsights" data-testid="bd-insights"></div>
+        </div>
+        <div class="card-x bd-data mt-4">
+          <div class="ch-head d-flex justify-content-between align-items-center flex-wrap gap-2"><h3 class="m-0"><i class="bi bi-table"></i> {% t "بيانات التقرير" "Report data" %}</h3><span class="ch-sub" id="bdDataSub"></span></div>
+          <div class="et-table-wrap"><table class="et-table bd-table" data-testid="bd-table"><thead id="bdThead"></thead><tbody id="bdTbody"></tbody></table></div>
+          <p class="src-note mt-2"><i class="bi bi-info-circle"></i>{% t "المصدر: قوانين الموازنة العامة وبياناتها المنشورة. السنوات المعلّمة أرقام مقدرة أو معاد تقديرها أو تأشيرية." "Source: the general budget laws and their published data. Marked years are estimated, re-estimated or indicative." %}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script src="{% vstatic 'js/gbx.js' %}"></script>
+<script src="{% vstatic 'js/builder.js' %}"></script>
+{% endblock %}

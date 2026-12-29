@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{{ cat|tr:"title" }}{% endblock %}
+{% block content %}
+{% with t=cat|tr:"title" %}
+{% t "المكتبة" "Library" as tx0 %}{% include "partials/page_hero.html" with title=t sub=cat|tr:"description" icon=cat.icon|default:"bi-folder2-open" c1=tx0 c1u="/"|add:LANG|add:"/library/" c2=group_title tools=1 %}
+{% endwith %}
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-9" data-views-scope>
+        {% if cat|tr:"intro" %}<div class="card-x card-pad prose mb-4">{{ cat|tr:"intro"|safe }}</div>{% endif %}
+        <div class="doc-toolbar" data-testid="doc-toolbar">
+          <div class="dt-row">
+            <form class="dt-search" method="get" role="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input type="search" name="q" value="{{ q }}" placeholder="{% t 'ابحث في هذا القسم…' 'Search this section…' %}" aria-label="{% t 'ابحث في هذا القسم' 'Search this section' %}">
+              {% if year %}<input type="hidden" name="year" value="{{ year }}">{% endif %}
+              <button class="dt-go" type="submit">{% t "بحث" "Search" %}</button>
+            </form>
+            <span class="dt-count" data-testid="doc-count"><b>{{ docs|length }}</b> {% t "ملف" "files" %}</span>
+            {% if docs %}
+            <div class="view-switch dt-views" role="group" aria-label="{% t 'طريقة العرض' 'Display' %}" data-testid="doc-views" data-default="{% if has_covers %}grid{% else %}list{% endif %}">
+              <button type="button" data-view="list" class="c-teal" title="{% t 'قائمة' 'List' %}"><i class="bi bi-list-ul"></i><span>{% t "قائمة" "List" %}</span></button>
+              <button type="button" data-view="grid" class="c-gold" title="{% t 'بطاقات' 'Cards' %}"><i class="bi bi-grid-3x3-gap"></i><span>{% t "بطاقات" "Cards" %}</span></button>
+              <button type="button" data-view="year" class="c-blue" title="{% t 'حسب السنة' 'By year' %}"><i class="bi bi-calendar-range"></i><span>{% t "حسب السنة" "By year" %}</span></button>
+              <button type="button" data-view="table" class="c-purple" title="{% t 'جدول' 'Table' %}"><i class="bi bi-table"></i><span>{% t "جدول" "Table" %}</span></button>
+            </div>
+            {% endif %}
+          </div>
+          {% if years|length > 1 %}
+          <div class="dt-row dt-years"><span class="dt-lbl"><i class="bi bi-calendar3"></i> {% t "السنة" "Year" %}</span>
+            <div class="years-strip" role="group" aria-label="{% t 'السنة' 'Year' %}"><a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="{% if not year %}active{% endif %}">{% t "الكل" "All" %}</a>{% for y in years %}<a href="?year={{ y }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="{% if year == y|stringformat:'s' %}active{% endif %}">{{ y }}</a>{% endfor %}</div>
+          </div>
+          {% endif %}
+          {% if q or year %}
+          <div class="dt-active"><span class="dt-lbl"><i class="bi bi-funnel"></i> {% t "التصفية الحالية" "Active filters" %}</span>
+            {% if year %}<a class="dt-chip" href="?{% if q %}q={{ q|urlencode }}{% endif %}">{% t "السنة" "Year" %}: <b>{{ year }}</b> <i class="bi bi-x"></i></a>{% endif %}
+            {% if q %}<a class="dt-chip" href="?{% if year %}year={{ year }}{% endif %}">{% t "بحث" "Search" %}: <b>{{ q }}</b> <i class="bi bi-x"></i></a>{% endif %}
+            <a class="dt-clear" href="?">{% t "مسح الكل" "Clear all" %}</a>
+          </div>
+          {% endif %}
+        </div>
+        <div class="doc-view" data-v="list"><div class="d-grid gap-2">
+          {% for d in docs %}{% include "partials/doc_row.html" %}{% empty %}<div class="empty"><i class="bi bi-inbox"></i>{% t "لا توجد ملفات" "No files" %}</div>{% endfor %}
+        </div></div>
+        {% if docs %}
+        <div class="doc-view" data-v="grid" hidden><div class="row g-3">
+          {% for d in docs %}
+          <div class="col-6 col-md-4 col-xl-3"><a class="pub d-block" href="/{{ LANG }}/doc/{{ d.pk }}/" target="_blank" rel="noopener">
+            <div class="cover">{% if d.cover_src %}<img src="{{ d.cover_src }}" alt="" loading="lazy">{% else %}<div class="ph doc-ph {{ d.ext }}"><i class="bi {{ d.ext|fileicon }}"></i><b>{{ d.ext|upper }}</b></div>{% endif %}{% if d.year %}<span class="yr">{{ d.year }}</span>{% endif %}</div>
+            <h4>{{ d|tr:"title" }}</h4><div class="meta"><span class="badge-ext {{ d.ext }}">{{ d.ext|upper }}</span><i class="bi bi-download ms-auto"></i></div></a></div>
+          {% endfor %}
+        </div></div>
+        <div class="doc-view" data-v="year" hidden><ol class="doc-years">
+          {% regroup docs|dictsortreversed:"year" by year as groups %}
+          {% for g in groups %}
+          <li><div class="yb"><b class="num">{{ g.grouper|default:"—" }}</b><small>{{ g.list|length }} {% t "ملف" "files" %}</small></div>
+            <div class="yl">{% for d in g.list %}<a class="yd" href="/{{ LANG }}/doc/{{ d.pk }}/" target="_blank" rel="noopener"><span class="fi {{ d.ext }}"><i class="bi {{ d.ext|fileicon }}"></i></span><span class="t">{{ d|tr:"title" }}</span><i class="bi bi-download"></i></a>{% endfor %}</div></li>
+          {% endfor %}
+        </ol></div>
+        <div class="doc-view" data-v="table" hidden><div class="card-x overflow-hidden"><table class="table-x doc-table">
+          <thead><tr><th>#</th><th>{% t "العنوان" "Title" %}</th><th>{% t "السنة" "Year" %}</th><th>{% t "النوع" "Type" %}</th><th></th></tr></thead>
+          <tbody>{% for d in docs %}<tr><td class="text-ink-3 num">{{ forloop.counter }}</td><td class="fw-semibold">{{ d|tr:"title" }}</td><td class="num">{{ d.year|default:"—" }}</td><td><span class="badge-ext {{ d.ext }}">{{ d.ext|upper }}</span></td><td><a class="btn btn-soft btn-sm" href="/{{ LANG }}/doc/{{ d.pk }}/" target="_blank" rel="noopener" aria-label="{% t 'تحميل' 'Download' %}"><i class="bi bi-download"></i></a></td></tr>{% endfor %}</tbody>
+        </table></div></div>
+        {% endif %}
+      </div>
+      <aside class="col-lg-3">
+        <div class="side-nav card-x card-pad">
+          <h2 class="h6 fw-bold mb-3 text-ink-2">{{ group_title }}</h2>
+          <a class="active" href="{{ cat.get_absolute_url }}"><i class="bi {{ cat.icon|default:'bi-folder2-open' }}"></i>{{ cat|tr:"title" }}</a>
+          {% for c in related %}<a href="{{ c.get_absolute_url }}"><i class="bi {{ c.icon|default:'bi-folder2' }}"></i>{{ c|tr:"title" }}</a>{% endfor %}
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

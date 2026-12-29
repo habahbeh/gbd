@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "اتصل بنا" "Contact us" %}{% endblock %}
+{% block content %}
+{% t "اتصل بنا" "Contact us" as tx0 %}{% include "partials/page_hero.html" with title=tx0 icon="bi-envelope" %}
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="d-grid gap-3">
+          <div class="card-x card-pad d-flex gap-3"><span class="ic-box"><i class="bi bi-geo-alt"></i></span><div><div class="fw-bold">{% t "العنوان" "Address" %}</div><div class="text-ink-2">{{ site|tr:"address" }}</div>{% if site.po_box %}<div class="small text-ink-3">{% t "ص.ب" "P.O. Box" %} {{ site.po_box }}</div>{% endif %}</div></div>
+          <div class="card-x card-pad d-flex gap-3"><span class="ic-box gold"><i class="bi bi-telephone"></i></span><div><div class="fw-bold">{% t "الهاتف والفاكس" "Phone & fax" %}</div><div class="num" dir="ltr"><a href="tel:{{ site.phone|cut:' ' }}">{{ site.phone }}</a></div>{% if site.fax %}<div class="small text-ink-3" dir="ltr">{% t "فاكس" "Fax" %} {{ site.fax }}</div>{% endif %}</div></div>
+          <div class="card-x card-pad d-flex gap-3"><span class="ic-box navy"><i class="bi bi-envelope-at"></i></span><div><div class="fw-bold">{% t "البريد الإلكتروني" "Email" %}</div>{% if site.email %}<a href="mailto:{{ site.email }}">{{ site.email }}</a>{% endif %}{% if site.email2 %}<br><a href="mailto:{{ site.email2 }}">{{ site.email2 }}</a>{% endif %}</div></div>
+{% t "الأحد – الخميس، 8:30 صباحاً – 3:30 مساءً" "Sunday – Thursday, 8:30 am – 3:30 pm" as tx0 %}          <div class="card-x card-pad d-flex gap-3"><span class="ic-box"><i class="bi bi-clock"></i></span><div><div class="fw-bold">{% t "ساعات الدوام" "Working hours" %}</div><div class="text-ink-2">{{ site|tr:"working_hours"|default:tx0 }}</div></div></div>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <form method="post" class="card-x card-pad p-md-5" novalidate data-testid="contact-form">
+          {% csrf_token %}
+          <h2 class="h4 mb-1">{% t "أرسل رسالة" "Send a message" %}</h2>
+          <p class="text-ink-3 small mb-4">{% t "نرحب باستفساراتكم وملاحظاتكم حول الموازنة العامة وخدمات الدائرة." "We welcome your questions and feedback on the budget and the department's services." %}</p>
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="row g-3">
+            {% for f in form %}{% if f.name == "website" %}<div class="hp-field" aria-hidden="true">{{ f }}</div>{% else %}
+            <div class="{% if f.name == 'message' or f.name == 'subject' %}col-12{% else %}col-md-6{% endif %}">
+              <label class="form-label fw-semibold" for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+              {{ f }}{% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>{% endif %}{% endfor %}
+          </div>
+          <button class="btn btn-primary btn-lg mt-4 px-5"><i class="bi bi-send"></i> {% t "إرسال" "Send" %}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

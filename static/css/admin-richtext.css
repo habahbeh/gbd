@@ -1,0 +1,5 @@
+.gbd-richtext{max-width:960px;background:#fff;border-radius:8px}
+.gbd-richtext .ql-container{min-height:260px;font-size:15px;font-family:"Cairo","Segoe UI",Tahoma,sans-serif}
+.gbd-richtext .ql-editor{min-height:260px;line-height:1.9}
+.gbd-richtext .ql-toolbar{border-radius:8px 8px 0 0;background:#f6f8fb}
+.gbd-richtext .ql-container{border-radius:0 0 8px 8px}

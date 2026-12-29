@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "قاموس الموازنة" "Budget glossary" %}{% endblock %}
+{% block content %}
+{% t "قاموس الموازنة" "Budget glossary" as tx0 %}{% t "المصطلحات المالية والموازنية بتعريفات رسمية مبسّطة" "Budget and public-finance terms, with plain official definitions" as tx2 %}{% t "موازنة المواطن" "Citizen budget" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 sub=tx2 icon="bi-book-half" c1=tx1 c1u="/"|add:LANG|add:"/budget/citizen" tools=1 %}
+
+<section class="section gl-page" data-testid="glossary-page">
+  <div class="container">
+    <div class="gl-tools card-x card-pad mb-4">
+      <div class="gl-search"><i class="bi bi-search"></i><input type="search" id="glQ" class="form-control" placeholder="{% t 'ابحث عن مصطلح بالعربية أو الإنجليزية…' 'Search a term in Arabic or English…' %}" aria-label="{% t 'بحث' 'Search' %}" data-testid="glossary-search"></div>
+      <div class="gl-topics" id="glTopics" role="group">
+        <button type="button" class="active" data-topic="">{% t "كل المحاور" "All topics" %} <b class="num">{{ terms|length }}</b></button>
+        {% for tp in topics %}<button type="button" data-topic="{{ tp.k }}" class="tp-{{ tp.k }}"><span class="dot"></span>{{ tp.label }} <b class="num">{{ tp.n }}</b></button>{% endfor %}
+      </div>
+      <nav class="gl-letters" aria-label="{% t 'الفهرس الأبجدي' 'Alphabetical index' %}">{% for g in letters %}<a href="#L{{ forloop.counter }}">{{ g.l }}</a>{% endfor %}</nav>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div class="view-switch" role="group" data-default="cards" data-testid="glossary-views">
+        <span class="lbl"><i class="bi bi-eye"></i> {% t "طريقة العرض" "View as" %}</span>
+        <button type="button" data-view="cards" class="c-teal"><i class="bi bi-grid-1x2"></i><span>{% t "بطاقات" "Cards" %}</span></button>
+        <button type="button" data-view="dict" class="c-gold"><i class="bi bi-book"></i><span>{% t "معجم" "Dictionary" %}</span></button>
+        <button type="button" data-view="table" class="c-purple"><i class="bi bi-table"></i><span>{% t "جدول" "Table" %}</span></button>
+      </div>
+      <span class="small text-ink-3"><b id="glCount" class="num">{{ terms|length }}</b> {% t "مصطلحاً" "terms" %}</span>
+
+      <div class="doc-view w-100" data-v="cards">
+        <div class="gl-grid">
+          {% for e in terms %}
+          <article class="gl-card tp-{{ e.topic|default:'basics' }}" id="t{{ e.pk }}" data-topic="{{ e.topic }}" data-s="{{ e.title_ar }} {{ e.title_en }} {{ e.body_ar|striptags }} {{ e.body_en|striptags }}" data-testid="glossary-term">
+            <header><span class="gl-ic"><i class="bi {{ e.icon }}"></i></span><div class="min-w-0"><h2>{{ e|tr:"title" }}</h2><span class="gl-alt">{% if LANG == "en" %}{{ e.title_ar }}{% else %}{{ e.title_en }}{% endif %}</span></div></header>
+            <p>{{ e|tr:"body" }}</p>
+            {% if e|tr:"example" %}<p class="gl-ex"><i class="bi bi-lightbulb"></i> {{ e|tr:"example" }}</p>{% endif %}
+            {% if e.topic_label %}<footer><span class="gl-tp">{{ e.topic_label }}</span></footer>{% endif %}
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="doc-view w-100" data-v="dict" hidden>
+        <div class="gl-dict card-x">
+          {% for g in letters %}
+          <section class="gl-letter" id="L{{ forloop.counter }}"><h2 class="gl-l">{{ g.l }}</h2>
+            <dl>{% for e in g.terms %}<div class="gl-row" data-topic="{{ e.topic }}" data-s="{{ e.title_ar }} {{ e.title_en }} {{ e.body_ar|striptags }} {{ e.body_en|striptags }}"><dt>{{ e|tr:"title" }}<small>{% if LANG == "en" %}{{ e.title_ar }}{% else %}{{ e.title_en }}{% endif %}</small></dt><dd>{{ e|tr:"body" }}</dd></div>{% endfor %}</dl>
+          </section>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="doc-view w-100" data-v="table" hidden>
+        <div class="card-x overflow-hidden"><table class="table-x doc-table gl-table">
+          <thead><tr><th>{% t "المصطلح" "Term" %}</th><th>{% if LANG == "en" %}العربية{% else %}English{% endif %}</th><th>{% t "التعريف" "Definition" %}</th><th>{% t "المحور" "Topic" %}</th></tr></thead>
+          <tbody>{% for e in terms %}<tr class="gl-row" data-topic="{{ e.topic }}" data-s="{{ e.title_ar }} {{ e.title_en }} {{ e.body_ar|striptags }} {{ e.body_en|striptags }}"><td class="fw-bold">{{ e|tr:"title" }}</td><td class="text-ink-3">{% if LANG == "en" %}{{ e.title_ar }}{% else %}{{ e.title_en }}{% endif %}</td><td>{{ e|tr:"body" }}</td><td><span class="gl-tp tp-{{ e.topic|default:'basics' }}">{{ e.topic_label }}</span></td></tr>{% endfor %}</tbody>
+        </table></div>
+      </div>
+      <div class="empty w-100" id="glEmpty" hidden><i class="bi bi-search"></i>{% t "لا يوجد مصطلح مطابق" "No matching term" %}</div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var q = document.getElementById('glQ'), tp = '', norm = function (s) { return (s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
+  function apply() {
+    var v = norm(q.value.trim()), shown = 0;
+    document.querySelectorAll('.gl-card, .gl-row').forEach(function (el) {
+      var ok = (!tp || el.dataset.topic === tp) && (!v || norm(el.dataset.s).indexOf(v) >= 0);
+      el.hidden = !ok; if (ok && el.classList.contains('gl-card')) shown++;
+    });
+    document.querySelectorAll('.gl-letter').forEach(function (s) { s.hidden = !s.querySelector('.gl-row:not([hidden])'); });
+    document.getElementById('glCount').textContent = shown;
+    document.getElementById('glEmpty').hidden = shown > 0;
+  }
+  q.addEventListener('input', apply);
+  document.getElementById('glTopics').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
+    tp = b.dataset.topic; apply();
+  });
+  // letter links jump into the dictionary view
+  document.querySelectorAll('.gl-letters a').forEach(function (a) { a.addEventListener('click', function () { var d = document.querySelector('.view-switch [data-view="dict"]'); if (d) d.click(); }); });
+  if (location.hash && location.hash.indexOf('#t') === 0) { var t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.classList.add('hl'); }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{{ page|tr:"title" }}{% endblock %}
+{% block description %}{{ page|tr:"summary"|striptags|truncatechars:160 }}{% endblock %}
+{% block content %}
+{% with t=page|tr:"title" %}
+{% include "partials/page_hero.html" with title=t sub=page|tr:"summary" icon=page.icon c1=section_title tools=1 %}
+{% endwith %}
+<section class="section">
+  <div class="container">
+    <div class="row g-4 g-lg-5">
+      <div class="col-lg-8 order-lg-1">
+        <article class="card-x card-pad p-md-5 prose reveal" data-testid="page-body">
+          {{ body|safe }}
+        </article>
+        {% if page.updated %}<p class="small text-ink-3 mt-3"><i class="bi bi-clock-history"></i> {% t "آخر تحديث:" "Last updated:" %} {{ page.updated|date:"d/m/Y" }}</p>{% endif %}
+      </div>
+      <aside class="col-lg-4 order-lg-2">
+        <div class="side-nav">
+          {% if toc %}
+          <nav class="card-x card-pad mb-3 pz-toc" aria-label="{% t "في هذه الصفحة" "On this page" %}" data-testid="page-toc">
+            <h2 class="h6 fw-bold mb-3 text-ink-2"><i class="bi bi-list-nested text-gold"></i> {% t "في هذه الصفحة" "On this page" %}</h2>
+            {% for s in toc %}<a href="#{{ s.id }}"><span class="n">{{ forloop.counter }}</span>{{ s.title }}</a>{% endfor %}
+          </nav>
+          {% endif %}
+          {% if siblings %}
+          <div class="card-x card-pad mb-3">
+{% t "ذات صلة" "Related" as tx0 %}            <h2 class="h6 fw-bold mb-3 text-ink-2">{{ section_title|default:tx0 }}</h2>
+            <a class="active" href="{{ page.get_absolute_url }}"><i class="bi {{ page.icon|default:'bi-file-text' }}"></i>{{ page|tr:"title" }}</a>
+            {% for s in siblings %}<a href="{{ s.get_absolute_url }}"><i class="bi {{ s.icon|default:'bi-file-text' }}"></i>{{ s|tr:"title" }}</a>{% endfor %}
+          </div>
+          {% endif %}
+          <div class="card-x card-pad" style="background:var(--navy-700);color:#fff">
+            <i class="bi bi-chat-dots fs-2 text-gold"></i>
+            <h3 class="h5 text-white mt-2">{% t "لديك سؤال عن الموازنة؟" "Have a budget question?" %}</h3>
+            <p class="small" style="color:#cfd8e8">{% t "اسأل بلغتك واحصل على إجابة فورية من بيانات الموازنة الرسمية." "Ask in your own words and get an instant answer from official budget data." %}</p>
+            <a class="btn btn-gold btn-sm" href="/{{ LANG }}/budget/ask">{% t "اسأل الموازنة" "Ask the Budget" %}</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

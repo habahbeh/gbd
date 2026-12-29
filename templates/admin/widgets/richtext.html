@@ -1,0 +1,4 @@
+<div class="gbd-richtext" data-target="{{ widget.attrs.id }}">
+  <div class="gbd-richtext-editor" dir="auto"></div>
+</div>
+<textarea name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %} style="display:none">{% if widget.value %}{{ widget.value }}{% endif %}</textarea>

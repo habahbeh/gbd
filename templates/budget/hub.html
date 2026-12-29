@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "بيانات الموازنة" "Budget data" %}{% endblock %}
+{% block content %}
+<section class="hero" style="min-height:auto">
+  <span class="corner tl" aria-hidden="true"></span>
+  <div class="container hero-inner pb-5">
+    <span class="eyebrow"><span class="dot"><i class="bi bi-bar-chart-line"></i></span>{% t "منصة بيانات الموازنة العامة" "General Budget data platform" %}</span>
+    <h1>{% t "بيانات الموازنة العامة" "General Budget data" %} <span class="hl">2014 – 2029</span></h1>
+    <p class="lead">{% t "لوحات تفاعلية مبنية مباشرة على الجداول الرئيسية لقوانين الموازنة العامة: أرقام فعلية، معاد تقديرها، مقدرة وتأشيرية." "Interactive dashboards built directly on the main tables of the General Budget Laws: actual, re-estimated, estimated and indicative figures." %}</p>
+    <div class="hero-ask">
+      <form action="/{{ LANG }}/budget/ask" method="get" role="search">
+        <i class="bi bi-stars text-gold fs-5 align-self-center px-2" aria-hidden="true"></i>
+        <input type="text" name="q" placeholder="{% t 'اسأل أي سؤال عن الموازنة…' 'Ask anything about the budget…' %}" aria-label="{% t 'سؤالك' 'Your question' %}">
+        <button type="submit"><i class="bi bi-send"></i> {% t "اسأل" "Ask" %}</button>
+      </form>
+      <div class="chips">{% for s in suggestions %}<a class="chip" href="/{{ LANG }}/budget/ask?q={{ s|urlencode }}">{{ s }}</a>{% endfor %}</div>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="row g-3 mb-5">
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.total_revenue key="total_revenue" icon="bi-cash-stack" %}</div>
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.total_exp key="total_exp" icon="bi-wallet2" %}</div>
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.deficit_after key="deficit_after" icon="bi-graph-down-arrow" cls="k-red" neg=1 %}</div>
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.capital_exp key="capital_exp" icon="bi-building-up" cls="k-gold" %}</div>
+    </div>
+    <div class="row g-3">
+      <div class="col-sm-6 col-lg-4 reveal"><a class="card-x tile" href="/{{ LANG }}/budget/overview"><span class="ic-box navy"><i class="bi bi-speedometer2"></i></span><h3>{% t "نظرة شاملة" "Overview" %}</h3><p>{% t "الإيرادات والنفقات والعجز والتمويل عبر 16 سنة" "Revenues, spending, deficit and financing over 16 years" %}</p><span class="go">{% t "افتح اللوحة" "Open" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-sm-6 col-lg-4 reveal d1"><a class="card-x tile" href="/{{ LANG }}/budget/revenue"><span class="ic-box"><i class="bi bi-cash-stack"></i></span><h3>{% t "الإيرادات العامة" "Public revenues" %}</h3><p>{% t "الضرائب والإيرادات غير الضريبية والمنح بالتفصيل" "Taxes, non-tax revenues and grants in detail" %}</p><span class="go">{% t "افتح اللوحة" "Open" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-sm-6 col-lg-4 reveal d2"><a class="card-x tile" href="/{{ LANG }}/budget/expenditure"><span class="ic-box gold"><i class="bi bi-wallet2"></i></span><h3>{% t "النفقات العامة" "Public expenditures" %}</h3><p>{% t "حسب الجهة والقطاع والوظيفة والتصنيف الاقتصادي" "By entity, sector, function and economic type" %}</p><span class="go">{% t "افتح اللوحة" "Open" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-sm-6 col-lg-4 reveal"><a class="card-x tile" href="/{{ LANG }}/budget/entities"><span class="ic-box navy"><i class="bi bi-bank"></i></span><h3>{% t "الوزارات والدوائر" "Ministries & departments" %}</h3><p>{% t "ملف لكل جهة: مخصصاتها وتطورها ووثائقها" "A profile for each entity: allocations, trend and documents" %}</p><span class="go">{% t "افتح اللوحة" "Open" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-sm-6 col-lg-4 reveal d1"><a class="card-x tile" href="/{{ LANG }}/budget/governorates"><span class="ic-box"><i class="bi bi-geo-alt"></i></span><h3>{% t "المحافظات" "Governorates" %}</h3><p>{% t "خريطة تفاعلية للنفقات الرأسمالية حسب المحافظة" "Interactive map of capital spending by governorate" %}</p><span class="go">{% t "افتح اللوحة" "Open" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-sm-6 col-lg-4 reveal d2"><a class="card-x tile" href="/{{ LANG }}/budget/compare"><span class="ic-box gold"><i class="bi bi-arrow-left-right"></i></span><h3>{% t "أداة المقارنة" "Comparison tool" %}</h3><p>{% t "قارن حتى أربع جهات حكومية عبر السنوات" "Compare up to four entities over the years" %}</p><span class="go">{% t "افتح اللوحة" "Open" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-sm-6 col-lg-4 reveal"><a class="card-x tile" href="/{{ LANG }}/budget/citizen"><span class="ic-box"><i class="bi bi-person-heart"></i></span><h3>{% t "موازنة المواطن" "Citizen budget" %}</h3><p>{% t "الموازنة بلغة بسيطة ورسوم سهلة" "The budget in plain language" %}</p><span class="go">{% t "افتح اللوحة" "Open" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-sm-6 col-lg-4 reveal d1"><a class="card-x tile" href="/{{ LANG }}/budget/ask"><span class="ic-box navy"><i class="bi bi-stars"></i></span><h3>{% t "اسأل الموازنة" "Ask the Budget" %}</h3><p>{% t "مساعد ذكي يجيب بالأرقام والرسوم" "A smart assistant answering with numbers and charts" %}</p><span class="go">{% t "اسأل" "Ask" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-sm-6 col-lg-4 reveal d2"><a class="card-x tile" href="/{{ LANG }}/budget/open-data"><span class="ic-box gold"><i class="bi bi-database-down"></i></span><h3>{% t "البيانات المفتوحة" "Open data" %}</h3><p>{% t "تنزيل كامل البيانات بصيغ CSV وExcel وواجهة API" "Download all data as CSV, Excel or via API" %}</p><span class="go">{% t "تنزيل" "Download" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

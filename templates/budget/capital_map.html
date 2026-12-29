@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "خريطة الإنفاق الرأسمالي" "Capital spending map" %}{% endblock %}
+{% block content %}
+{% t "خريطة الإنفاق الرأسمالي" "Capital spending map" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}{% t "مخصصات المحافظات في قانون الموازنة: حجمها وحصة كل مواطن منها وتطورها عبر السنوات، مع المشاريع المُدخلة لكل محافظة." "Governorate allocations in the budget law: their size, the share per resident and how they changed over the years, with the projects entered for each governorate." as tx2 %}
+{% include "partials/page_hero.html" with title=tx0 sub=tx2 icon="bi-geo-alt" c1=tx1 c1u="/"|add:LANG|add:"/budget/" %}
+{% include "partials/dash_nav.html" with active="capmap" no_year=1 %}
+<section class="section-sm pb-5 cp" id="cp" data-year="{{ year }}" data-geo="{% static 'vendor/geo/jordan_adm1.geojson' %}" data-print-title="{% t 'خريطة الإنفاق الرأسمالي في المحافظات' 'Capital spending map by governorate' %}">
+  <div class="container">
+
+    <div class="cp-top card-x" data-testid="cp-top">
+      <label class="cp-year">{% t "موازنة سنة" "Budget year" %}
+        <select class="form-select form-select-sm" id="cpYear" data-testid="cp-year"></select></label>
+      <div class="seg cp-metric" id="cpMetric" data-group="cpMetric" role="group" aria-label="{% t 'المقياس' 'Measure' %}" data-testid="cp-metric">
+        <button type="button" class="active" data-value="total"><i class="bi bi-cash-coin"></i> {% t "المخصص" "Allocation" %}</button>
+        <button type="button" data-value="pc"><i class="bi bi-person"></i> {% t "لكل مواطن" "Per resident" %}</button>
+        <button type="button" data-value="chg"><i class="bi bi-arrow-left-right"></i> {% t "التغير عن السنة السابقة" "Change on previous year" %}</button>
+      </div>
+      <div class="cp-actions">
+        <button type="button" class="btn btn-soft btn-sm" id="cpXls"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+        <button type="button" class="btn btn-primary btn-sm" data-print><i class="bi bi-printer"></i> {% t "طباعة" "Print" %}</button>
+      </div>
+    </div>
+
+    <div class="sm-kpis cp-kpis" id="cpKpis" data-testid="cp-kpis"></div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card-x chart-card cp-map-card" data-testid="cp-map-card">
+          <div class="ch-head"><div><h3 id="cpMapT"></h3><p class="ch-sub" id="cpMapS"></p></div>
+            <div class="ch-tools"><button type="button" class="tool-btn" data-png="#cpMap" data-name="gbd-capital-map" title="PNG"><i class="bi bi-image"></i></button></div></div>
+          <div id="cpMap" class="chart cp-map" data-testid="cp-map"></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card-x chart-card cp-rank-card">
+          <div class="ch-head"><div><h3 id="cpRankT"></h3><p class="ch-sub">{% t "اختر محافظة لعرض ملفها أدناه" "Select a governorate to see its profile below" %}</p></div></div>
+          <div class="cp-rank" id="cpRank" data-testid="cp-rank"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cp-profile card-x mt-4" id="cpProfile" data-testid="cp-profile">
+      <div class="cp-prof-h">
+        <span class="cp-prof-dot" id="cpDot"></span>
+        <div><h2 id="cpGovName"></h2><p id="cpGovLead"></p></div>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <h3 class="cp-sub"><i class="bi bi-bar-chart-line c-teal"></i> {% t "المخصص عبر السنوات" "Allocation over the years" %}</h3>
+          <div id="cpTrend" class="chart" data-testid="cp-trend"></div>
+        </div>
+        <div class="col-lg-5">
+          <h3 class="cp-sub"><i class="bi bi-pie-chart c-gold"></i> {% t "حصة المحافظة من مجموع المحافظات" "Share of all governorates" %}</h3>
+          <div id="cpShare" class="chart" data-testid="cp-share"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-x chart-card mt-4" data-testid="cp-heat-card">
+      <div class="ch-head"><div><h3>{% t "خريطة حرارية: المحافظات عبر السنوات" "Heat table: governorates over the years" %}</h3>
+        <p class="ch-sub" id="cpHeatS"></p></div></div>
+      <div class="cp-heat" id="cpHeat" data-testid="cp-heat"></div>
+    </div>
+
+    <div class="card-x chart-card mt-4" data-testid="cp-projects-card">
+      <div class="ch-head"><div><h3><span id="cpProjT"></span></h3>
+        <p class="ch-sub">{% t "من ملحق المشاريع في قانون الموازنة، كما أدخلتها الدائرة" "From the projects annex of the budget law, as entered by the department" %}</p></div></div>
+      <div id="cpProjects" data-testid="cp-projects"></div>
+    </div>
+
+    <div class="cp-note" data-testid="cp-note">
+      <i class="bi bi-info-circle"></i>
+      <div>
+        <p>{% t "الأرقام هي مخصصات المحافظات كما وردت في قانون الموازنة العامة لكل سنة، والسنوات بعد آخر سنة فعلية أرقام مقدّرة." "Figures are the governorate allocations as they appear in each year's General Budget Law; years after the last actual year are estimates." %}</p>
+        <p id="cpPopNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script src="{% vstatic 'js/gbx.js' %}"></script>
+<script src="{% vstatic 'js/capmap.js' %}"></script>
+{% endblock %}

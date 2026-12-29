@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "إمكانية الوصول" "Accessibility" %}{% endblock %}
+{% block content %}
+{% t "إمكانية الوصول" "Accessibility" as tx0 %}{% include "partials/page_hero.html" with title=tx0 icon="bi-universal-access" %}
+<section class="section">
+  <div class="container" style="max-width:980px">
+    <div class="card-x card-pad p-md-5 prose">
+      <p>{% t "تلتزم دائرة الموازنة العامة بأن يكون موقعها متاحاً للجميع، بما في ذلك الأشخاص ذوو الإعاقة، وفق إرشادات WCAG 2.1 بالمستوى AA." "The General Budget Department is committed to making its website accessible to everyone, including people with disabilities, following WCAG 2.1 level AA." %}</p>
+      <h3>{% t "أدوات متوفرة في الموقع" "Tools available on this site" %}</h3>
+      <ul>
+        <li>{% t "تكبير الخط وتصغيره من الشريط العلوي (A- / A / A+)." "Increase or decrease text size from the top bar (A- / A / A+)." %}</li>
+        <li>{% t "وضع التباين العالي ووضع القراءة الليلي." "High-contrast and dark reading modes." %}</li>
+        <li>{% t "التنقل الكامل بلوحة المفاتيح، ورابط «تخطٍ إلى المحتوى»، واختصار Ctrl+K للبحث." "Full keyboard navigation, a skip-to-content link, and Ctrl+K for search." %}</li>
+        <li>{% t "نصوص بديلة للرسوم البيانية، وإمكانية تنزيل بيانات كل رسم بصيغة CSV أو Excel." "Text alternatives for charts, and every chart's data downloadable as CSV or Excel." %}</li>
+        <li>{% t "دعم كامل للغتين العربية والإنجليزية واتجاه الكتابة." "Full Arabic and English support with correct text direction." %}</li>
+      </ul>
+      <div class="d-flex flex-wrap gap-2 not-prose my-4">
+        <button class="btn btn-soft" data-pref="fs-">A-</button><button class="btn btn-soft" data-pref="fs0">A</button><button class="btn btn-soft" data-pref="fs+">A+</button>
+        <button class="btn btn-soft" data-pref="contrast"><i class="bi bi-circle-half"></i> {% t "التباين العالي" "High contrast" %}</button>
+        <button class="btn btn-soft" data-pref="theme"><i class="bi bi-moon-stars"></i> {% t "الوضع الليلي" "Dark mode" %}</button>
+      </div>
+      <h3>{% t "ملاحظاتكم" "Feedback" %}</h3>
+      <p>{% t "إذا واجهت أي صعوبة في استخدام الموقع، يرجى" "If you face any difficulty using the site, please" %} <a href="/{{ LANG }}/ContactUs">{% t "التواصل معنا" "contact us" %}</a>.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "خريطة الموقع" "Sitemap" %}{% endblock %}
+{% block content %}
+{% t "خريطة الموقع" "Sitemap" as tx0 %}{% include "partials/page_hero.html" with title=tx0 icon="bi-diagram-3" %}
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      {% for m in menu %}
+      <div class="col-sm-6 col-lg-4"><div class="card-x card-pad h-100">
+        <h2 class="h5 d-flex gap-2 align-items-center"><i class="bi {{ m.icon|default:'bi-folder' }} text-teal"></i><a href="{{ m.href }}">{{ m|tr:"title" }}</a></h2>
+        <ul class="list-unstyled m-0 mt-3 d-grid gap-2">{% for c in m.children.all %}{% if c.is_active %}<li><a href="{{ c.href }}" class="text-ink-2"><i class="bi bi-dot"></i>{{ c|tr:"title" }}</a></li>{% endif %}{% endfor %}</ul>
+      </div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

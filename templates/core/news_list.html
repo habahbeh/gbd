@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "الأخبار" "News" %}{% endblock %}
+{% block content %}
+{% t "الأخبار" "News" as tx0 %}{% t "المركز الإعلامي" "Media center" as tx1 %}{% include "partials/page_hero.html" with title=tx0 icon="bi-newspaper" c1=tx1 %}
+<section class="section">
+  <div class="container">
+    <div class="doc-toolbar" data-testid="news-toolbar">
+      <div class="dt-row">
+        <form class="dt-search" method="get" role="search"><i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" name="q" value="{{ q }}" placeholder="{% t 'ابحث في الأخبار…' 'Search news…' %}" aria-label="{% t 'ابحث في الأخبار' 'Search news' %}">
+          {% if year %}<input type="hidden" name="year" value="{{ year }}">{% endif %}
+          <button class="dt-go" type="submit">{% t "بحث" "Search" %}</button></form>
+        <span class="dt-count"><b>{{ page_obj.paginator.count }}</b> {% t "خبر" "items" %}</span>
+      </div>
+      <div class="dt-row dt-years"><span class="dt-lbl"><i class="bi bi-calendar3"></i> {% t "السنة" "Year" %}</span>
+        <div class="years-strip" role="group"><a href="?" class="{% if not year %}active{% endif %}">{% t "الكل" "All" %}</a>{% for y in years %}<a href="?year={{ y }}" class="{% if year == y|stringformat:'s' %}active{% endif %}">{{ y }}</a>{% endfor %}</div>
+      </div>
+      {% if q or year %}
+      <div class="dt-active"><span class="dt-lbl"><i class="bi bi-funnel"></i> {% t "التصفية الحالية" "Active filters" %}</span>
+        {% if year %}<a class="dt-chip" href="?{% if q %}q={{ q|urlencode }}{% endif %}">{% t "السنة" "Year" %}: <b>{{ year }}</b> <i class="bi bi-x"></i></a>{% endif %}
+        {% if q %}<a class="dt-chip" href="?{% if year %}year={{ year }}{% endif %}">{% t "بحث" "Search" %}: <b>{{ q }}</b> <i class="bi bi-x"></i></a>{% endif %}
+        <a class="dt-clear" href="?">{% t "مسح الكل" "Clear all" %}</a></div>
+      {% endif %}
+    </div>
+    <div class="row g-4">
+      {% for n in page_obj %}
+      <div class="col-md-6 col-lg-4 reveal"><a class="card-x news-card h-100" href="{{ n.get_absolute_url }}" data-testid="news-card">
+        <div class="img">{% if n.picture %}<img src="{{ n.picture }}" alt="" loading="lazy">{% else %}<span class="ph"><i class="bi {{ n|tr:'title'|topic_icon }}"></i></span><i class="bi {{ n|tr:'title'|topic_icon }} ph-bg" aria-hidden="true"></i>{% endif %}<span class="date"><i class="bi bi-calendar3"></i> {{ n.date|date:"d/m/Y" }}</span></div>
+        <div class="card-pad"><h3>{{ n|tr:"title" }}</h3>{% if n|tr:"summary" %}<p class="small text-ink-3 m-0">{{ n|tr:"summary"|striptags|truncatechars:120 }}</p>{% endif %}</div></a></div>
+      {% empty %}<div class="empty"><i class="bi bi-newspaper"></i>{% t "لا توجد أخبار" "No news found" %}</div>
+      {% endfor %}
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-5 d-flex justify-content-center" aria-label="{% t 'الصفحات' 'Pages' %}"><ul class="pagination">
+      {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if year %}&year={{ year }}{% endif %}"><i class="bi bi-chevron-right flip"></i></a></li>{% endif %}
+      {% for i in page_obj.paginator.page_range %}{% if i == page_obj.number %}<li class="page-item active"><span class="page-link">{{ i }}</span></li>{% elif i > page_obj.number|add:-3 and i < page_obj.number|add:3 or i == 1 or i == page_obj.paginator.num_pages %}<li class="page-item"><a class="page-link" href="?page={{ i }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if year %}&year={{ year }}{% endif %}">{{ i }}</a></li>{% endif %}{% endfor %}
+      {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if year %}&year={{ year }}{% endif %}"><i class="bi bi-chevron-left flip"></i></a></li>{% endif %}
+    </ul></nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "الصفحة الرئيسية" "Home" %}{% endblock %}
+{% block content %}
+
+{# ============================== HERO ============================== #}
+<section class="hero">
+  <span class="corner tl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
+  <div class="container hero-inner">
+    <div class="row">
+      <div class="col-lg-7">
+        <span class="eyebrow reveal"><span class="dot"><i class="bi bi-journal-bookmark-fill"></i></span>{% t "مشروع قانون الموازنة العامة للسنة المالية" "Draft General Budget Law for fiscal year" %} {{ year }}</span>
+        <h1 class="reveal d1">{% t "موازنة الأردن" "Jordan's budget" %} <span class="hl">{{ year }}</span><br>{% t "بالأرقام… وبكل شفافية" "in numbers, fully transparent" %}</h1>
+        <p class="lead reveal d2">{{ site|tr:"tagline" }}. {% t "استكشف الإيرادات والنفقات وموازنات الوزارات والمحافظات من خلال لوحات تفاعلية، أو اسأل سؤالك مباشرة." "Explore revenues, expenditures and the budgets of ministries and governorates through interactive dashboards, or simply ask your question." %}</p>
+        <div class="hero-ask reveal d3">
+          <form action="/{{ LANG }}/budget/ask" method="get" role="search">
+            <i class="bi bi-stars text-gold fs-5 align-self-center px-2" aria-hidden="true"></i>
+            <input type="text" name="q" placeholder="{% t 'اسأل الموازنة… مثال: كم موازنة وزارة الصحة؟' 'Ask the budget… e.g. What is the health budget?' %}" aria-label="{% t 'سؤالك عن الموازنة' 'Your budget question' %}">
+            <button type="submit"><i class="bi bi-send"></i> {% t "اسأل" "Ask" %}</button>
+          </form>
+          <div class="chips">{% for s in ask_suggestions %}<a class="chip" href="/{{ LANG }}/budget/ask?q={{ s|urlencode }}">{{ s }}</a>{% endfor %}</div>
+        </div>
+      </div>
+      {% if gov_map %}
+      <div class="col-lg-5 d-none d-lg-block">
+        <figure class="gov-map reveal d2" id="heroMap" data-testid="hero-map" data-geo="{% static 'vendor/geo/jordan_adm1.geojson' %}" data-href="/{{ LANG }}/budget/governorates"
+                data-year="{{ gov_year }}" aria-label="{% t 'خريطة المخصصات الرأسمالية للمحافظات' 'Map of capital allocations by governorate' %}">
+          <div class="gm-stage"></div>
+          <figcaption class="gm-spot" aria-live="polite"></figcaption>
+        </figure>
+        {{ gov_map|json_script:"govMapData" }}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="hero-kpis">
+      <div class="hero-kpi reveal d1">
+        <div class="l"><i class="bi bi-cash-stack"></i>{% t "الإيرادات العامة" "Total revenues" %}</div>
+        <div class="v"><span data-count="{{ kpi.total_revenue.value|money:2 }}" data-dec="2">{{ kpi.total_revenue.value|money:2 }}</span><small>{{ kpi.total_revenue.value|unit }}</small></div>
+        <div class="c">{% if kpi.total_revenue.change is not None %}<span class="{% if kpi.total_revenue.change >= 0 %}up{% else %}down{% endif %}"><i class="bi bi-arrow-{% if kpi.total_revenue.change >= 0 %}up{% else %}down{% endif %}-short"></i>{{ kpi.total_revenue.change|absval|pct }}</span> {% t "عن العام السابق" "vs previous year" %}{% endif %}</div>
+      </div>
+      <div class="hero-kpi reveal d2">
+        <div class="l"><i class="bi bi-wallet2"></i>{% t "النفقات العامة" "Total expenditures" %}</div>
+        <div class="v"><span data-count="{{ kpi.total_exp.value|money:2 }}" data-dec="2">{{ kpi.total_exp.value|money:2 }}</span><small>{{ kpi.total_exp.value|unit }}</small></div>
+        <div class="c">{% if kpi.total_exp.change is not None %}<span class="{% if kpi.total_exp.change >= 0 %}up{% else %}down{% endif %}"><i class="bi bi-arrow-{% if kpi.total_exp.change >= 0 %}up{% else %}down{% endif %}-short"></i>{{ kpi.total_exp.change|absval|pct }}</span> {% t "عن العام السابق" "vs previous year" %}{% endif %}</div>
+      </div>
+      <div class="hero-kpi gold reveal d3">
+        <div class="l"><i class="bi bi-graph-down-arrow"></i>{% t "العجز بعد المنح" "Deficit after grants" %}</div>
+        <div class="v"><span data-count="{{ kpi.deficit_after.value|absval|money:2 }}" data-dec="2">{{ kpi.deficit_after.value|absval|money:2 }}</span><small>{{ kpi.deficit_after.value|unit }}</small></div>
+        <div class="c" style="color:#e9d9ae">{{ kpi.deficit_after_gdp.value|absval|pct }} {% t "من الناتج المحلي الإجمالي" "of GDP" %}</div>
+      </div>
+    </div>
+  </div>
+  <svg class="hero-wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0,40 C240,70 480,0 720,20 C960,40 1200,60 1440,30 L1440,60 L0,60 Z"/></svg>
+</section>
+
+{# ============================== QUICK ACCESS ============================== #}
+<section class="section-sm" style="margin-top:-1rem">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-6 col-md-4 col-xl-3 reveal"><a class="card-x tile" href="/{{ LANG }}/releases/law-min"><span class="ic-box"><i class="bi bi-bank"></i></span><h3>{% t "قانون الموازنة العامة" "General Budget Law" %}</h3><p>{% t "القانون النافذ وملفات كل وزارة ودائرة منذ 2009" "The law in force and every ministry's file since 2009" %}</p><span class="go">{% t "تصفح" "Browse" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-6 col-md-4 col-xl-3 reveal d1"><a class="card-x tile" href="/{{ LANG }}/releases/draft-min"><span class="ic-box gold"><i class="bi bi-file-earmark-text"></i></span><h3>{% t "مشروع قانون الموازنة" "Draft Budget Law" %} {{ year }}</h3><p>{% t "كما أُحيل إلى مجلس الأمة" "As submitted to Parliament" %}</p><span class="go">{% t "تصفح" "Browse" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-6 col-md-4 col-xl-3 reveal d2"><a class="card-x tile" href="/{{ LANG }}/budget/overview"><span class="ic-box navy"><i class="bi bi-speedometer2"></i></span><h3>{% t "لوحات المعلومات" "Dashboards" %}</h3><p>{% t "مؤشرات تفاعلية من 2014 حتى 2029" "Interactive indicators from 2014 to 2029" %}</p><span class="go">{% t "استكشف" "Explore" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-6 col-md-4 col-xl-3 reveal d3"><a class="card-x tile" href="/{{ LANG }}/budget/ask"><span class="ic-box"><i class="bi bi-chat-dots"></i></span><h3>{% t "اسأل الموازنة" "Ask the Budget" %}</h3><p>{% t "اكتب سؤالك واحصل على إجابة ورسم بياني فوراً" "Type a question, get an answer and a chart" %}</p><span class="go">{% t "اسأل الآن" "Ask now" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-6 col-md-4 col-xl-3 reveal"><a class="card-x tile" href="/{{ LANG }}/budget/citizen"><span class="ic-box gold"><i class="bi bi-person-heart"></i></span><h3>{% t "موازنة المواطن" "Citizen Budget" %}</h3><p>{% t "الموازنة بلغة بسيطة: أين يذهب كل دينار؟" "The budget made simple: where does each dinar go?" %}</p><span class="go">{% t "اكتشف" "Discover" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-6 col-md-4 col-xl-3 reveal d1"><a class="card-x tile" href="/{{ LANG }}/budget/governorates"><span class="ic-box navy"><i class="bi bi-geo-alt"></i></span><h3>{% t "موازنات المحافظات" "Governorates" %}</h3><p>{% t "خريطة المخصصات الرأسمالية للمحافظات الاثنتي عشرة" "Capital allocations for the 12 governorates" %}</p><span class="go">{% t "الخريطة" "Open map" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-6 col-md-4 col-xl-3 reveal d2"><a class="card-x tile" href="/{{ LANG }}/library/"><span class="ic-box"><i class="bi bi-collection"></i></span><h3>{% t "الإصدارات والأدلة" "Publications" %}</h3><p>{% t "التقارير السنوية، دليل المواطن، الأدلة الإرشادية" "Annual reports, citizen's guides and manuals" %}</p><span class="go">{% t "المكتبة" "Library" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      <div class="col-6 col-md-4 col-xl-3 reveal d3"><a class="card-x tile" href="/{{ LANG }}/budget-preparation-forms"><span class="ic-box gold"><i class="bi bi-ui-checks"></i></span><h3>{% t "نماذج الموازنة" "Budget Forms" %}</h3><p>{% t "نماذج إعداد وتنفيذ الموازنة للجهات الحكومية" "Preparation & execution forms for entities" %}</p><span class="go">{% t "تحميل" "Download" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+    </div>
+  </div>
+</section>
+
+{# ============================== 100 DINARS ============================== #}
+<section class="section">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div><span class="sec-kicker">{% t "موازنة المواطن" "Citizen budget" %}</span>
+        <h2 class="sec-title">{% t "أين يذهب كل 100 دينار من النفقات العامة؟" "Where does every 100 dinars of spending go?" %}</h2>
+        <p class="sec-sub">{% t "توزيع النفقات العامة المقدرة على القطاعات لعام" "Estimated public expenditure by sector for" %} {{ year }}. {% t "مرّر المؤشر أو اضغط على أي قطاع." "Hover or tap any sector." %}</p></div>
+      <a class="link-more" href="/{{ LANG }}/budget/expenditure">{% t "تحليل النفقات الكامل" "Full expenditure analysis" %} <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-5 reveal">
+        <div class="card-x card-pad h-100">
+          <div class="dinar-grid" id="dinarGrid" aria-label="{% t 'تمثيل مرئي لتوزيع 100 دينار' 'Visual of 100 dinars split' %}"></div>
+          <div class="d-flex justify-content-between mt-3 small text-ink-3"><span>{% t "كل مربع = 1 دينار" "Each square = 1 dinar" %}</span><span>{% t "إجمالي النفقات:" "Total:" %} <b class="text-teal">{{ kpi.total_exp.value|money }} {{ kpi.total_exp.value|unit }}</b></span></div>
+        </div>
+      </div>
+      <div class="col-lg-7 reveal d1">
+        <div class="card-x card-pad h-100"><div id="dinarLegend" class="d-grid gap-1"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ============================== TREND ============================== #}
+<section class="section section-alt">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div><span class="sec-kicker">{% t "اتجاهات المالية العامة" "Fiscal trends" %}</span>
+        <h2 class="sec-title">{% t "الإيرادات والنفقات العامة عبر السنوات" "Revenues and expenditures over the years" %}</h2>
+        <p class="sec-sub">{% t "أرقام فعلية حتى 2025، ثم إعادة تقدير ومقدر وتأشيري — مستخرجة من الجداول الرئيسية لقوانين الموازنة." "Actuals to 2025, then re-estimates, estimates and indicative figures — from the budget laws' main tables." %}</p></div>
+      <a class="link-more" href="/{{ LANG }}/budget/overview">{% t "النظرة الشاملة" "Full overview" %} <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-8 reveal"><div class="card-x chart-card">
+        <div class="ch-head"><div><h3>{% t "الإيرادات مقابل النفقات" "Revenue vs expenditure" %}</h3><p class="ch-sub">{% t "بالدينار الأردني" "Jordanian dinars" %}</p></div>
+          <div class="ch-tools"><button class="tool-btn" data-png="#trendChart" data-name="revenue-expenditure" title="PNG"><i class="bi bi-download"></i></button></div></div>
+        <div id="trendChart" class="chart lg"></div>
+        <div class="src-note"><i class="bi bi-info-circle"></i>{% t "المنطقة المظللة: تقديرات وأرقام تأشيرية" "Shaded area: estimates and indicative figures" %}</div>
+      </div></div>
+      <div class="col-lg-4 reveal d1"><div class="card-x chart-card">
+        <div class="ch-head"><div><h3>{% t "مصادر الإيرادات" "Revenue sources" %} {{ year }}</h3><p class="ch-sub">{% t "الضريبية وغير الضريبية والمنح" "Tax, non-tax and grants" %}</p></div></div>
+        <div class="mix-total"><b class="num">{{ kpi.total_revenue.value|money }} <small>{{ kpi.total_revenue.value|unit }}</small></b><span>{% t "إجمالي الإيرادات" "Total revenue" %} {{ year }}</span></div>
+        <div class="mix-bar" id="revMixBar" data-testid="rev-mix-bar" role="img" aria-label="{% t 'توزيع الإيرادات' 'Revenue mix' %}"></div>
+        <div id="revDonut" class="chart mix-chart" data-testid="rev-mix" aria-label="{% t 'تطور مزيج الإيرادات عبر السنوات' 'Revenue mix over the years' %}"></div>
+        <ul class="mix-list">
+          <li class="tax"><span class="ic"><i class="bi bi-receipt"></i></span><span class="n">{% t "ضريبية" "Tax" %}</span><b class="num">{{ kpi.tax_revenue.value|money }} <small>{{ kpi.tax_revenue.value|unit }}</small></b><small id="mxTax"></small></li>
+          <li class="non"><span class="ic"><i class="bi bi-bank"></i></span><span class="n">{% t "غير ضريبية" "Non-tax" %}</span><b class="num">{{ kpi.nontax_revenue.value|money }} <small>{{ kpi.nontax_revenue.value|unit }}</small></b><small id="mxNon"></small></li>
+          <li class="gr"><span class="ic"><i class="bi bi-globe2"></i></span><span class="n">{% t "منح" "Grants" %}</span><b class="num">{{ kpi.grants.value|money }} <small>{{ kpi.grants.value|unit }}</small></b><small id="mxGr"></small></li>
+        </ul>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+{# ============================== TOP ENTITIES ============================== #}
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-6 reveal">
+        <div class="sec-head mb-3"><div><span class="sec-kicker">{% t "الوزارات والدوائر" "Ministries & departments" %}</span><h2 class="sec-title fs-3">{% t "أكبر الجهات من حيث النفقات" "Largest entities by spending" %} {{ year }}</h2></div></div>
+        <div class="card-x card-pad bars-animate">
+          {% for r in top_entities %}
+          <a class="hbar" href="/{{ LANG }}/budget/entity/{{ r.key }}"><span class="n">{{ r.name }}</span><span class="v num">{{ r.value|money }} <small class="text-ink-3">{{ r.value|unit }}</small></span>
+            <span class="track"><span data-w="{% widthratio r.value top_entities.0.value 100 %}" style="background:{{ r.sector_color }}"></span></span></a>
+          {% endfor %}
+          <a class="btn btn-soft w-100 mt-3" href="/{{ LANG }}/budget/entities">{% t "جميع الوزارات والدوائر" "All ministries & departments" %} <i class="bi bi-arrow-right flip"></i></a>
+        </div>
+      </div>
+      <div class="col-lg-6 reveal d1">
+        <div class="sec-head mb-3"><div><span class="sec-kicker">{% t "القطاعات" "Sectors" %}</span><h2 class="sec-title fs-3">{% t "النفقات حسب القطاع" "Spending by sector" %}</h2></div></div>
+        <div class="card-x chart-card"><div id="sectorTree" class="chart lg"></div>
+          <div class="src-note"><i class="bi bi-hand-index"></i>{% t "اضغط على قطاع لعرض الجهات التابعة له" "Click a sector to see its entities" %}</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ============================== TIMELINE ============================== #}
+<section class="section section-alt">
+  <div class="container">
+    <div class="sec-head reveal justify-content-center text-center"><div class="mx-auto"><span class="sec-kicker">{% t "دورة الموازنة" "Budget cycle" %}</span>
+      <h2 class="sec-title">{% t "كيف تُعدّ الموازنة العامة؟" "How is the general budget prepared?" %}</h2>
+      <p class="sec-sub mx-auto">{% t "رحلة الموازنة من تعميم رئيس الوزراء حتى التنفيذ والمتابعة" "From the Prime Minister's memo to execution and monitoring" %}</p></div></div>
+    <div class="timeline reveal" id="timeline">
+      {% for s in timeline %}
+      <div class="t-step" data-step="{{ forloop.counter0 }}"><span class="dot"><i class="bi {{ s.icon }}"></i></span>
+        <div><span class="per">{{ s|tr:"period" }}</span><h4>{{ s|tr:"title" }}</h4><p>{{ s|tr:"description" }}</p></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ============================== RELEASES + PUBLICATIONS ============================== #}
+<section class="section">
+  <div class="container">
+    <div class="sec-head reveal"><div><span class="sec-kicker">{% t "وثائق الموازنة" "Budget documents" %}</span><h2 class="sec-title">{% t "أحدث الإصدارات" "Latest releases" %}</h2></div>
+      <a class="link-more" href="/{{ LANG }}/library/">{% t "مكتبة الإصدارات" "Publications library" %} <i class="bi bi-arrow-right"></i></a></div>
+    <div class="row g-4">
+      {% for grp in latest_releases %}
+      <div class="col-lg-6 reveal {% if forloop.counter == 2 %}d1{% endif %}">
+        <div class="card-x card-pad h-100">
+          <div class="d-flex align-items-center gap-3 mb-3"><span class="ic-box {% if grp.kind == 'draft-min' %}gold{% endif %}"><i class="bi {% if grp.kind == 'draft-min' %}bi-file-earmark-text{% else %}bi-bank{% endif %}"></i></span>
+            <div><h3 class="fs-5 m-0">{% if grp.kind == 'draft-min' %}{% t "مشروع قانون الموازنة العامة" "Draft General Budget Law" %}{% else %}{% t "قانون الموازنة العامة" "General Budget Law" %}{% endif %} {{ grp.year }}</h3>
+            <span class="small text-ink-3">{% t "الوثائق الرئيسية" "Main documents" %}</span></div>
+            <a class="btn btn-soft btn-sm ms-auto" href="/{{ LANG }}/releases/{{ grp.kind }}/{{ grp.year }}">{% t "الكل" "All" %}</a></div>
+          <div class="d-grid gap-2">{% for d in grp.docs %}<a class="doc-row" href="{% if LANG == 'en' and d.url_en %}{{ d.url_en }}{% else %}{{ d.url }}{% endif %}" target="_blank" rel="noopener"><span class="fi {{ d.url|fileext }}"><i class="bi {{ d.url|fileext|fileicon }}"></i></span><span><span class="t d-block">{{ d|tr:"title"|default:d.title_ar }}</span><span class="m">{{ d.url|fileext|upper }}</span></span><i class="bi bi-download dl"></i></a>{% endfor %}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% if featured_docs %}
+    <div class="pub-scroller mt-4 reveal" aria-label="{% t 'إصدارات مميزة' 'Featured publications' %}">
+      {% for d in featured_docs %}
+      <a class="pub" href="/{{ LANG }}/doc/{{ d.pk }}/" target="_blank" rel="noopener">
+        <div class="cover">{% if d.cover_src %}<img src="{{ d.cover_src }}" alt="{{ d|tr:'title' }}" loading="lazy">{% else %}<div class="ph"><i class="bi bi-journal-richtext"></i><b>{{ d|tr:"title" }}</b></div>{% endif %}{% if d.year %}<span class="yr">{{ d.year }}</span>{% endif %}</div>
+        <h4>{{ d|tr:"title"|default:d.title_ar }}</h4><div class="meta">{{ d.category|tr:"title" }}</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ============================== DG ============================== #}
+<section class="section-sm">
+  <div class="container">
+    <div class="dg-block p-4 p-md-5 reveal">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-8">
+          <span class="sec-kicker" style="color:var(--gold-400)">{% t "كلمة المدير العام" "Director General's message" %}</span>
+          <blockquote class="mt-3">«{{ site|tr:"dg_message" }}»</blockquote>
+          <div class="d-flex align-items-center gap-3 mt-4">
+            <div class="dg-avatar">{% if site.dg_photo %}<img src="{{ site.dg_photo.url }}" alt="">{% else %}<i class="bi bi-person"></i>{% endif %}</div>
+            <div><div class="fw-bold text-white fs-5">{{ site|tr:"dg_name" }}</div><div style="color:#b9c4da">{% t "مدير عام دائرة الموازنة العامة" "Director General, General Budget Department" %}</div></div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="d-grid gap-2">
+            <a class="btn btn-gold" href="/{{ LANG }}/dg-message">{% t "اقرأ الكلمة كاملة" "Read the full message" %}</a>
+            <a class="btn btn-outline-light-x" href="/{{ LANG }}/vision-mission">{% t "الرؤية والرسالة" "Vision & mission" %}</a>
+            <a class="btn btn-outline-light-x" href="/{{ LANG }}/strategic-plan">{% t "الخطة الإستراتيجية" "Strategic plan" %}</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ============================== NEWS ============================== #}
+<section class="section">
+  <div class="container">
+    <div class="sec-head reveal"><div><span class="sec-kicker">{% t "المركز الإعلامي" "Media center" %}</span><h2 class="sec-title">{% t "آخر الأخبار" "Latest news" %}</h2></div>
+      <a class="link-more" href="/{{ LANG }}/news/">{% t "جميع الأخبار" "All news" %} <i class="bi bi-arrow-right"></i></a></div>
+    <div class="row g-4">
+      {% for n in news %}
+      <div class="col-md-6 col-lg-4 reveal {% cycle '' 'd1' 'd2' %}">
+        <a class="card-x news-card h-100" href="{{ n.get_absolute_url }}">
+          <div class="img">{% if n.picture %}<img src="{{ n.picture }}" alt="" loading="lazy">{% else %}<span class="ph"><i class="bi {{ n|tr:'title'|topic_icon }}"></i></span><i class="bi {{ n|tr:'title'|topic_icon }} ph-bg" aria-hidden="true"></i>{% endif %}<span class="date"><i class="bi bi-calendar3"></i> {{ n.date|date:"d/m/Y" }}</span></div>
+          <div class="card-pad"><span class="kick">{{ n|tr:"summary"|default:"" }}</span><h3>{{ n|tr:"title" }}</h3></div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ============================== PARTNERS ============================== #}
+{% if quick_links %}
+<section class="section-sm pb-5">
+  <div class="container">
+    <h2 class="h5 text-center text-ink-2 mb-4 reveal">{% t "مبادرات وجهات وطنية" "National initiatives & partners" %}</h2>
+    <div class="partners reveal">
+      {% for q in quick_links %}<a class="card-x partner hover" href="{{ q.url }}" target="_blank" rel="noopener">{% if q.logo %}<img src="{{ q.logo }}" alt="{{ q|tr:'title' }}" loading="lazy">{% else %}<i class="bi {{ q.icon }}"></i>{% endif %}<span>{{ q|tr:"title" }}</span></a>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% vstatic 'js/heromap.js' %}" defer></script>
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var year = {{ year }}, L = GBD.T;
+  var sectors = {{ sectors|to_json }};
+  var kpi = {{ kpi|to_json }};
+
+  /* 100 dinars */
+  var total = sectors.reduce(function (a, s) { return a + s.value; }, 0);
+  var shares = sectors.map(function (s) { return { name: s.name, color: s.color, key: s.key, pct: s.value / total * 100, value: s.value }; });
+  var counts = shares.map(function (s) { return Math.floor(s.pct); });
+  var rem = 100 - counts.reduce(function (a, b) { return a + b; }, 0);
+  shares.map(function (s, i) { return [s.pct - Math.floor(s.pct), i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, rem).forEach(function (x) { counts[x[1]]++; });
+  var grid = document.getElementById('dinarGrid'), legend = document.getElementById('dinarLegend');
+  counts.forEach(function (c, i) { for (var k = 0; k < c; k++) { var sq = document.createElement('span'); sq.dataset.i = i; sq.title = shares[i].name; grid.appendChild(sq); } });
+  setTimeout(function () { grid.querySelectorAll('span').forEach(function (sq, k) { setTimeout(function () { sq.style.background = shares[sq.dataset.i].color; }, k * 12); }); }, 300);
+  shares.forEach(function (s, i) {
+    var row = document.createElement('div');
+    row.className = 'legend-row'; row.dataset.i = i; row.tabIndex = 0;
+    row.innerHTML = '<span class="sw" style="background:' + s.color + '"></span><span class="n">' + s.name.replace(/^قطاع\s*/, '') + '</span><span class="text-ink-3 small num">' + GBDfmt.money(s.value) + '</span><span class="p num">' + counts[i] + ' <small class="text-ink-3">' + (GBD.LANG === 'en' ? 'JOD' : 'د.أ') + '</small></span>';
+    legend.appendChild(row);
+  });
+  function hl(i) {
+    grid.querySelectorAll('span').forEach(function (sq) { sq.style.opacity = i === null || sq.dataset.i == i ? 1 : .18; sq.style.transform = sq.dataset.i == i ? 'scale(1.08)' : ''; });
+    legend.querySelectorAll('.legend-row').forEach(function (r) { r.classList.toggle('active', r.dataset.i == i); });
+  }
+  legend.addEventListener('mouseover', function (e) { var r = e.target.closest('.legend-row'); if (r) hl(r.dataset.i); });
+  legend.addEventListener('focusin', function (e) { var r = e.target.closest('.legend-row'); if (r) hl(r.dataset.i); });
+  legend.addEventListener('mouseleave', function () { hl(null); });
+  grid.addEventListener('mouseover', function (e) { if (e.target.dataset.i !== undefined) hl(e.target.dataset.i); });
+  grid.addEventListener('mouseleave', function () { hl(null); });
+
+  /* charts */
+  GBD.api('summary').then(function (d) {
+    var s = d.series, years = d.years.filter(function (y) { return y >= 2016; });
+    function pick(k) { var m = {}; s[k].forEach(function (r) { m[r.year] = r; }); return years.map(function (y) { return m[y] ? { value: m[y].value, type: m[y].type } : null; }); }
+    var firstEst = years.find(function (y) { var r = s.total_exp.find(function (x) { return x.year === y; }); return r && r.type !== 'actual'; });
+    GBD.trend('#trendChart', { years: years, estimateFrom: firstEst, series: [
+      { name: d.names.total_revenue, data: pick('total_revenue'), color: GBD.css('--teal-600') },
+      { name: d.names.total_exp, data: pick('total_exp'), color: GBD.css('--navy-600') || '#24365e' },
+      { name: d.names.deficit_after, data: pick('deficit_after'), type: 'line', color: GBD.css('--gold-500') }
+    ] });
+  });
+  /* revenue mix: proportion bar for the year + 100% stacked columns showing how the mix moved over time */
+  (function () {
+    var C = [GBD.css('--teal-600'), GBD.css('--gold-500'), '#34497a'], K = ['tax_revenue', 'nontax_revenue', 'grants'];
+    var v = K.map(function (k) { return Math.max(0, kpi[k].value || 0); }), tot = v[0] + v[1] + v[2] || 1;
+    var bar = document.getElementById('revMixBar');
+    bar.innerHTML = v.map(function (x, i) { var p = x / tot * 100; return '<span style="width:' + p.toFixed(2) + '%;background:' + C[i] + '" title="' + kpi[K[i]].name + '">' + (p >= 9 ? p.toFixed(0) + '%' : '') + '</span>'; }).join('');
+    ['mxTax', 'mxNon', 'mxGr'].forEach(function (id, i) { document.getElementById(id).textContent = (v[i] / tot * 100).toFixed(1) + '%'; });
+    GBD.api('summary').then(function (d) {
+      var M = K.map(function (k) { var m = {}; (d.series[k] || []).forEach(function (r) { if (r.value !== null) m[r.year] = Math.max(0, r.value); }); return m; });
+      var ys = Object.keys(M[0]).map(Number).filter(function (y) { return y <= year && M[1][y] !== undefined; }).sort(function (a, b) { return a - b; }).slice(-10);
+      GBD.mount('#revDonut', function (b) {
+        return GBD.merge(b, { legend: { show: false }, grid: { top: 8, left: 4, right: 4, bottom: 2, containLabel: true },
+          tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (p) { var y = +p[0].axisValue, t = M[0][y] + M[1][y] + (M[2][y] || 0);
+            return '<b>' + y + '</b>' + p.map(function (s) { var raw = M[s.seriesIndex][y] || 0; return GBD.tipRow(C[s.seriesIndex], s.seriesName, GBDfmt.money(raw) + ' · ' + (raw / t * 100).toFixed(1) + '%'); }).join(''); } },
+          xAxis: GBD.merge(GBD.axisCommon(b), { type: 'category', inverse: GBD.RTL, data: ys.map(String), axisLabel: { fontSize: 10, interval: 0, formatter: function (y) { return "'" + String(y).slice(2); } } }),
+          yAxis: GBD.merge(GBD.axisCommon(b), { type: 'value', max: 100, splitNumber: 2, position: GBD.RTL ? 'right' : 'left', axisLabel: { formatter: '{value}%', fontSize: 10 } }),
+          series: K.map(function (k, i) {
+            return { type: 'bar', stack: 'mix', name: kpi[k].name, barWidth: '62%',
+              data: ys.map(function (y) { var t = M[0][y] + M[1][y] + (M[2][y] || 0); return { value: +((M[i][y] || 0) / t * 100).toFixed(2),
+                itemStyle: { color: C[i], opacity: y === year ? 1 : .5, borderRadius: i === 2 ? [4, 4, 0, 0] : 0 } }; }) };
+          }) });
+      }, { values: false });
+    });
+  })();
+  GBD.treemap('#sectorTree', sectors.map(function (s) { return { name: s.name.replace(/^قطاع\s*/, ''), value: s.value, color: s.color, children: s.children }; }));
+
+  /* timeline: highlight the current stage by month */
+  var m = new Date().getMonth() + 1, idx = m === 6 ? 0 : (m === 7 || m === 8) ? 1 : (m === 9 || m === 10) ? 2 : m === 11 ? 3 : m === 12 ? 4 : m === 1 ? 5 : 6;
+  var st = document.querySelector('.t-step[data-step="' + idx + '"]'); if (st) st.classList.add('current');
+})();
+</script>
+{% endblock %}

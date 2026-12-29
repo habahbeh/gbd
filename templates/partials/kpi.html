@@ -1,0 +1,5 @@
+{% load gbd l10n %}<div class="card-x kpi {{ cls }}" data-testid="kpi-{{ key }}" data-value="{{ k.value|default_if_none:''|unlocalize }}">
+  <div class="l"><i class="bi {{ icon }} text-teal"></i>{{ label|default:k.name }}</div>
+  <div class="v num">{% if neg %}{{ k.value|absval|money }}{% else %}{{ k.value|money }}{% endif %} <small>{{ k.value|unit }}</small></div>
+  <div class="meta">{% if k.type %}<span class="badge-type {{ k.type }}">{{ k.type|vtype }}</span>{% endif %}{% if k.change is not None %}<span class="chg {{ k.change|chg_class }}">{% if k.change >= 0 %}▲{% else %}▼{% endif %} {{ k.change|absval|pct }}</span>{% endif %}{% if note %}<span>{{ note }}</span>{% endif %}</div>
+</div>

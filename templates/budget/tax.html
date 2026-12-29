@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "أين تذهب ضرائبي" "Where my taxes go" %}{% endblock %}
+{% block content %}
+{% t "أين تذهب ضرائبي؟" "Where do my taxes go?" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}{% t "قدّر ضريبة الدخل والضريبة العامة على المبيعات التي تدفعها، وشاهد كيف تتوزع على أوجه الإنفاق في الموازنة" "Estimate the income and sales tax you pay and see how the budget spends it" as tx2 %}
+{% include "partials/page_hero.html" with title=tx0 sub=tx2 icon="bi-calculator" c1=tx1 c1u="/"|add:LANG|add:"/budget/" %}
+{% include "partials/dash_nav.html" with active="tax" no_year=1 %}
+<section class="section-sm pb-5 tx" id="tx" data-year="{{ year }}" data-print-title="{% t 'تقدير الضرائب وأوجه إنفاقها' 'Tax estimate and how it is spent' %}">
+  <div class="container">
+    <div class="tx-warn" id="txWarn" hidden data-testid="tax-warn"></div>
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-4">
+        <form class="card-x tx-form" id="txForm" data-testid="tax-form" novalidate>
+          <div class="tx-print-in" id="txPrintIn"></div>
+          <h2 class="sm-h"><i class="bi bi-person-vcard c-teal"></i> {% t "بياناتك" "Your details" %}</h2>
+          <label class="tx-f">{% t "الدخل الخاضع للضريبة قبل الإعفاءات" "Income before exemptions" %}
+            <div class="tx-income"><input type="number" class="form-control" id="txIncome" min="0" step="50" value="1000" inputmode="decimal" data-testid="tax-income">
+              <div class="seg tx-per" id="txPer" data-group="txPer" role="group"><button type="button" class="active" data-value="m">{% t "شهرياً" "Monthly" %}</button><button type="button" data-value="y">{% t "سنوياً" "Yearly" %}</button></div></div>
+            <small>{% t "بالدينار الأردني" "In Jordanian dinars" %}</small></label>
+          <div class="tx-f">{% t "الحالة العائلية" "Family status" %}
+            <div class="seg tx-fam" id="txFam" data-group="txFam" role="group"><button type="button" class="active" data-value="single">{% t "أعزب / عزباء" "Single" %}</button><button type="button" data-value="married">{% t "متزوج / متزوجة" "Married" %}</button></div></div>
+          <label class="tx-f">{% t "عدد الأبناء المعالين" "Dependent children" %}
+            <input type="number" class="form-control" id="txKids" min="0" max="15" value="0" data-testid="tax-kids"></label>
+          <label class="tx-check"><input type="checkbox" class="form-check-input" id="txBills" data-testid="tax-bills"> {% t "لديّ فواتير علاج أو تعليم أو إيجار أو فوائد سكن" "I have medical, education, rent or housing-loan bills" %}</label>
+          <label class="tx-f">{% t "نسبة دخلك التي تنفقها على السلع والخدمات" "Share of income you spend on goods and services" %} <b id="txSpendV">60%</b>
+            <input type="range" class="form-range" id="txSpend" min="0" max="100" step="5" value="60" data-testid="tax-spend">
+            <small>{% t "لتقدير الضريبة العامة على المبيعات التي تدفعها ضمن الأسعار" "To estimate the sales tax included in the prices you pay" %}</small></label>
+          <label class="tx-f">{% t "وزّع ضرائبي حسب موازنة سنة" "Distribute my taxes by the budget of" %}
+            <select class="form-select" id="txYear" data-testid="tax-year"></select></label>
+        </form>
+      </div>
+      <div class="col-lg-8">
+        <div class="tx-kpis" id="txKpis" data-testid="tax-kpis"></div>
+        <div class="row g-4 mt-0">
+          <div class="col-xl-7">
+            <div class="card-x chart-card">
+              <div class="ch-head"><div><h3>{% t "أين تذهب ضرائبك" "Where your taxes go" %}</h3><p class="ch-sub" id="txGoSub"></p></div>
+                <div class="ch-tools"><button class="tool-btn" data-png="#txGo" data-name="my-taxes" title="PNG"><i class="bi bi-image"></i></button></div></div>
+              <div id="txGo" class="chart lg" data-testid="tax-go"></div>
+            </div>
+          </div>
+          <div class="col-xl-5">
+            <div class="card-x tx-break">
+              <h3 class="h6 fw-bold">{% t "كيف حُسبت ضريبة الدخل" "How the income tax was worked out" %}</h3>
+              <div id="txSteps" data-testid="tax-steps"></div>
+            </div>
+          </div>
+        </div>
+        <div class="tx-daily" id="txDaily" data-testid="tax-daily"></div>
+      </div>
+    </div>
+    <div class="src-note mt-3" id="txSrc"></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script src="{% vstatic 'js/gbx.js' %}"></script>
+<script src="{% vstatic 'js/tax.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load static gbd l10n %}
+{% block title %}{{ c|tr:"name" }}{% endblock %}
+{% block content %}
+{% with nm=c|tr:"name" %}{% t "الوزارات والدوائر" "Ministries & departments" as tx1 %}
+{% include "partials/page_hero.html" with title=nm sub=c.sector|tr:"name" icon=c.sector.icon|default:"bi-bank" c1=tx1 c1u="/"|add:LANG|add:"/budget/entities" tools=1 %}
+{% endwith %}
+{% include "partials/dash_nav.html" with active="entities" %}
+<section class="section-sm pb-5">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-6 col-lg-3"><div class="card-x kpi" data-testid="kpi-entity-total" data-value="{{ rank.value|default_if_none:''|unlocalize }}"><div class="l"><i class="bi bi-wallet2 text-teal"></i>{% t "إجمالي النفقات" "Total spending" %} {{ year }}</div><div class="v num">{{ rank.value|money }} <small>{{ rank.value|unit }}</small></div><div class="meta">{% t "الفصل" "Chapter" %} {{ c.code }}</div></div></div>
+      <div class="col-6 col-lg-3"><div class="card-x kpi k-gold"><div class="l"><i class="bi bi-pie-chart text-teal"></i>{% t "الحصة من النفقات" "Share of spending" %}</div><div class="v num">{{ rank.share|pct:2 }}</div><div class="meta">{% t "من إجمالي نفقات الوزارات والدوائر" "of ministries' total spending" %}</div></div></div>
+      <div class="col-6 col-lg-3"><div class="card-x kpi"><div class="l"><i class="bi bi-trophy text-teal"></i>{% t "الترتيب" "Rank" %}</div><div class="v num">{% if rank %}{{ rank.pos }} <small>/ {{ rank.of }}</small>{% else %}—{% endif %}</div><div class="meta">{% t "بين الجهات من حيث النفقات" "among entities by spending" %}</div></div></div>
+      <div class="col-6 col-lg-3"><div class="card-x kpi"><div class="l"><i class="bi bi-building-up text-teal"></i>{% t "نسبة الإنفاق الرأسمالي" "Capital share" %}</div><div class="v num" id="capShare">—</div><div class="meta">{{ year }}</div></div></div>
+    </div>
+
+    {% if prof %}
+    <div class="row g-4 mt-1">
+      <div class="col-lg-8"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "تطور النفقات" "Spending trend" %}</h3><p class="ch-sub">{% t "جارية ورأسمالية" "Current and capital" %}</p></div>
+          <div class="ch-tools"><button class="tool-btn" data-png="#entTrend" data-name="entity-{{ c.code }}"><i class="bi bi-image"></i></button><button class="tool-btn" id="entCsv"><i class="bi bi-filetype-csv"></i></button></div></div>
+        <div id="entTrend" class="chart lg"></div>
+        {% if prof.note %}<p class="small text-ink-3 mt-2 mb-0" data-testid="succession-note"><i class="bi bi-info-circle text-gold"></i> {{ prof.note }}</p>{% endif %}
+      </div></div>
+      <div class="col-lg-4"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "التوزيع" "Split" %} {{ year }}</h3></div></div>
+        <div id="entDonut" class="split-box" data-testid="entity-split"></div>
+      </div></div>
+    </div>
+    {% else %}
+    <div class="card-x card-pad mt-4 empty"><i class="bi bi-bar-chart"></i>{% t "لا تتوفر بيانات رقمية لهذه الجهة في الجداول الرئيسية. يمكنك الاطلاع على وثائقها أدناه." "No figures for this entity in the main tables. See its documents below." %}</div>
+    {% endif %}
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-8"><div class="card-x card-pad h-100">
+        <h3 class="h5 mb-3"><i class="bi bi-file-earmark-pdf text-teal"></i> {% t "وثائق الموازنة للجهة" "Budget documents for this entity" %}</h3>
+        {% if docs %}
+        <div class="d-grid gap-2">{% for d in docs|slice:":12" %}<a class="doc-row" href="{% if LANG == 'en' and d.url_en %}{{ d.url_en }}{% else %}{{ d.url }}{% endif %}" target="_blank" rel="noopener" data-testid="doc-row"><span class="fi {{ d.url|fileext }}"><i class="bi {{ d.url|fileext|fileicon }}"></i></span><span><span class="t d-block">{{ d|tr:"title" }}</span><span class="m"><span>{{ d.year }}</span><span>{{ d.get_kind_display }}</span></span></span><i class="bi bi-download dl"></i></a>{% endfor %}</div>
+        {% else %}<p class="text-ink-3">{% t "لا توجد وثائق مرتبطة." "No linked documents." %}</p>{% endif %}
+      </div></div>
+      <div class="col-lg-4"><div class="card-x card-pad h-100">
+        <h3 class="h6 fw-bold mb-3 text-ink-2">{% t "جهات في القطاع نفسه" "Entities in the same sector" %}</h3>
+        <div class="side-nav position-static">{% for p in peers %}<a href="/{{ LANG }}/budget/entity/{{ p.code }}"><span class="num text-ink-3 small">{{ p.code }}</span>{{ p|tr:"name" }}</a>{% empty %}<span class="text-ink-3">—</span>{% endfor %}</div>
+        <a class="btn btn-soft btn-sm w-100 mt-3" href="/{{ LANG }}/budget/compare?c={{ c.code }}"><i class="bi bi-arrow-left-right"></i> {% t "قارن مع جهات أخرى" "Compare with others" %}</a>
+      </div></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+{% if prof %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var P = {{ prof|to_json }}, YEAR = {{ year }}, EN = GBD.LANG === 'en';
+  function m(arr) { var o = {}; (arr || []).forEach(function (r) { o[r.year] = r; }); return o; }
+  var cur = m(P.current), cap = m(P.capital), tot = m(P.total);
+  var years = Object.keys(tot).map(Number).filter(function (y) { return tot[y].value; }).sort();
+  var fe = years.find(function (y) { return tot[y].type !== 'actual'; });
+  function ser(o) { return years.map(function (y) { return o[y] ? { value: o[y].value, type: o[y].type } : null; }); }
+  GBD.trend('#entTrend', { years: years, estimateFrom: fe, series: [
+    { name: EN ? 'Current' : 'جارية', data: ser(cur), color: '#34497a', stack: 's' },
+    { name: EN ? 'Capital' : 'رأسمالية', data: ser(cap), color: GBD.css('--gold-500'), stack: 's' }] });
+  var c = cur[YEAR] && cur[YEAR].value || 0, k = cap[YEAR] && cap[YEAR].value || 0;
+  if (c + k > 0) {
+    document.getElementById('capShare').textContent = GBDfmt.pct(k / (c + k) * 100);
+    var pc = c / (c + k) * 100, el = document.getElementById('entDonut');
+    el.innerHTML = '<div class="split-total"><b>' + GBDfmt.money(c + k) + '</b><span>' + (EN ? 'Total ' : 'الإجمالي ') + YEAR + '</span></div>' +
+      '<div class="split-bar" role="img" aria-label="' + (EN ? 'Current ' : 'جارية ') + GBDfmt.pct(pc) + '"><span class="cur" style="width:' + pc + '%"></span><span class="cap" style="width:' + (100 - pc) + '%"></span></div>' +
+      [[EN ? 'Current spending' : 'النفقات الجارية', c, pc, 'cur', 'bi-arrow-repeat', EN ? 'salaries, operations, interest' : 'رواتب وتشغيل وفوائد'],
+       [EN ? 'Capital spending' : 'النفقات الرأسمالية', k, 100 - pc, 'cap', 'bi-building-gear', EN ? 'projects and assets' : 'مشاريع وأصول']].map(function (r) {
+        return '<div class="split-row ' + r[3] + '"><span class="ic"><i class="bi ' + r[4] + '"></i></span><div class="t"><b>' + r[0] + '</b><small>' + r[5] + '</small></div><div class="v"><b>' + GBDfmt.money(r[1]) + '</b><small>' + GBDfmt.pct(r[2]) + '</small></div></div>';
+      }).join('');
+  }
+  else {
+    var last = years.filter(function (y) { return tot[y] && tot[y].value; }).pop();
+    document.getElementById('entDonut').innerHTML = '<div class="empty py-4"><i class="bi bi-calendar-x"></i>' + (EN ? 'No allocation in the ' + YEAR + ' budget' : 'لا توجد مخصصات لهذه الجهة في موازنة ' + YEAR) +
+      (last ? '<small class="d-block mt-1">' + (EN ? 'Latest allocation: ' : 'آخر مخصصات: ') + last + ' — ' + GBDfmt.money(tot[last].value) + '</small>' : '') + '</div>';
+  }
+  document.getElementById('entCsv').onclick = function () { GBD.exportCsv([['year', 'current', 'capital', 'total', 'type']].concat(years.map(function (y) { return [y, cur[y] && cur[y].value, cap[y] && cap[y].value, tot[y].value, tot[y].type]; })), 'entity-{{ c.code }}'); };
+})();
+</script>
+{% endif %}
+{% endblock %}

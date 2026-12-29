@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "الأسئلة الشائعة" "FAQ" %}{% endblock %}
+{% block content %}
+{% t "الأسئلة الشائعة" "Frequently asked questions" as tx0 %}{% include "partials/page_hero.html" with title=tx0 icon="bi-question-circle" %}
+<section class="section">
+  <div class="container" style="max-width:920px">
+    <input class="form-control form-control-lg mb-4" type="search" id="faqFilter" placeholder="{% t 'ابحث في الأسئلة…' 'Filter questions…' %}" aria-label="{% t 'تصفية الأسئلة' 'Filter questions' %}">
+    <div class="accordion faq" id="faqAcc">
+      {% for f in faqs %}
+      <div class="accordion-item" data-testid="faq-item">
+        <h2 class="accordion-header"><button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#f{{ f.pk }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}"><span class="qn">{{ forloop.counter }}</span>{{ f|tr:"question" }}</button></h2>
+        <div id="f{{ f.pk }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#faqAcc"><div class="accordion-body prose">{{ f|tr:"answer"|safe }}</div></div>
+      </div>
+      {% empty %}<div class="empty"><i class="bi bi-question-circle"></i>{% t "لا توجد أسئلة بعد" "No questions yet" %}</div>
+      {% endfor %}
+    </div>
+    <div class="card-x card-pad mt-5 text-center">
+      <h2 class="h5">{% t "لم تجد إجابتك؟" "Didn't find your answer?" %}</h2>
+      <div class="d-flex flex-wrap gap-2 justify-content-center mt-3"><a class="btn btn-primary" href="/{{ LANG }}/budget/ask"><i class="bi bi-stars"></i> {% t "اسأل الموازنة" "Ask the Budget" %}</a><a class="btn btn-soft" href="/{{ LANG }}/ContactUs">{% t "تواصل معنا" "Contact us" %}</a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script nonce="{{ CSP_NONCE }}">
+document.getElementById('faqFilter').addEventListener('input', function () {
+  var q = this.value.trim().toLowerCase();
+  document.querySelectorAll('#faqAcc .accordion-item').forEach(function (it) { it.style.display = !q || it.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none'; });
+});
+</script>{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{{ n|tr:"title" }}{% endblock %}
+{% block content %}
+{% with t=n|tr:"title" %}
+{% t "الأخبار" "News" as tx0 %}{% include "partials/page_hero.html" with title=t icon="bi-newspaper" c1=tx0 c1u="/"|add:LANG|add:"/news/" tools=1 %}
+{% endwith %}
+<section class="section">
+  <div class="container">
+    <div class="row g-4 g-lg-5">
+      <div class="col-lg-8">
+        <article class="card-x overflow-hidden reveal">
+          {% if n.picture %}<img src="{{ n.picture }}" alt="" class="w-100" style="max-height:440px;object-fit:cover">{% endif %}
+          <div class="card-pad p-md-5">
+            <div class="small text-ink-3 mb-3"><i class="bi bi-calendar3"></i> {{ n.date|date:"d/m/Y" }}</div>
+            <div class="prose" data-testid="news-body">{% if n|tr:"body" %}{{ n|tr:"body"|safe }}{% else %}<p>{{ n|tr:"summary" }}</p>{% endif %}</div>
+          </div>
+        </article>
+      </div>
+      <aside class="col-lg-4">
+        <div class="side-nav">
+          <h2 class="h6 fw-bold mb-3 text-ink-2">{% t "أخبار أخرى" "More news" %}</h2>
+          <div class="d-grid gap-3">
+          {% for r in related %}<a class="card-x news-card" href="{{ r.get_absolute_url }}"><div class="card-pad py-3"><span class="small text-ink-3"><i class="bi bi-calendar3"></i> {{ r.date|date:"d/m/Y" }}</span><h3 class="fs-6 mt-1 mb-0">{{ r|tr:"title" }}</h3></div></a>{% endfor %}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

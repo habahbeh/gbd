@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{% t "مكتبة الإصدارات" "Publications library" %}{% endblock %}
+{% block content %}
+{% t "مكتبة الإصدارات" "Publications library" as tx0 %}{% include "partials/page_hero.html" with title=tx0 icon="bi-collection" %}
+<section class="section">
+  <div class="container">
+    <form class="card-x card-pad mb-4 reveal" method="get" role="search">
+      <div class="input-group input-group-lg">
+        <span class="input-group-text bg-surface border-end-0"><i class="bi bi-search"></i></span>
+        <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="{% t 'ابحث في جميع الإصدارات والوثائق…' 'Search all publications and documents…' %}" aria-label="{% t 'بحث' 'Search' %}">
+        <button class="btn btn-primary px-4">{% t "بحث" "Search" %}</button>
+      </div>
+    </form>
+
+    {% if docs is not None %}
+    <h2 class="h5 mb-3">{% t "نتائج البحث عن" "Results for" %} «{{ q }}» <span class="badge text-bg-light">{{ docs|length }}</span></h2>
+    <div class="d-grid gap-2 mb-5">
+      {% for d in docs %}{% include "partials/doc_row.html" %}{% empty %}<div class="empty"><i class="bi bi-search"></i>{% t "لا توجد نتائج مطابقة" "No matching results" %}</div>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if featured and docs is None %}
+    <div class="sec-head reveal"><div><span class="sec-kicker">{% t "مختارات" "Highlights" %}</span><h2 class="sec-title fs-3">{% t "إصدارات مميزة" "Featured publications" %}</h2></div></div>
+    <div class="pub-scroller mb-5 reveal">
+      {% for d in featured %}
+      <a class="pub" href="/{{ LANG }}/doc/{{ d.pk }}/" target="_blank" rel="noopener">
+        <div class="cover">{% if d.cover_src %}<img src="{{ d.cover_src }}" alt="" loading="lazy">{% else %}<div class="ph"><i class="bi bi-journal-richtext"></i><b>{{ d|tr:"title" }}</b></div>{% endif %}{% if d.year %}<span class="yr">{{ d.year }}</span>{% endif %}</div>
+        <h4>{{ d|tr:"title" }}</h4><div class="meta">{{ d.category|tr:"title" }}</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for g in groups %}
+    <div class="sec-head reveal" id="{{ g.key }}"><div><h2 class="sec-title fs-3">{{ g.title }}</h2></div></div>
+    <div class="row g-3 mb-5">
+      {% for c in g.cats %}
+      <div class="col-sm-6 col-lg-4 col-xl-3 reveal"><a class="card-x tile" href="{{ c.get_absolute_url }}" data-testid="cat-tile"><span class="ic-box {% cycle '' 'gold' 'navy' %}"><i class="bi {{ c.icon|default:'bi-folder2-open' }}"></i></span><h3>{{ c|tr:"title" }}</h3><p>{{ c.documents.count }} {% t "ملف" "files" %}</p><span class="go">{% t "تصفح" "Browse" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "وازِن الموازنة بنفسك" "Balance the budget yourself" %}{% endblock %}
+{% block content %}
+{% t "وازِن الموازنة بنفسك" "Balance the budget yourself" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}{% t "غيّر الإيرادات والإنفاق على القطاعات، وشاهد أثر قراراتك على العجز فوراً" "Change revenues and sector spending and watch the deficit respond" as tx2 %}
+{% include "partials/page_hero.html" with title=tx0 sub=tx2 icon="bi-sliders2-vertical" c1=tx1 c1u="/"|add:LANG|add:"/budget/" %}
+{% include "partials/dash_nav.html" with active="simulator" no_year=1 %}
+<section class="section-sm pb-5 sm" id="sm" data-year="{{ year }}" data-print-title="{% t 'سيناريو: وازِن الموازنة' 'Scenario: balance the budget' %}">
+  <div class="container">
+
+    <div class="sm-top card-x" data-testid="sim-top">
+      <label class="sm-year">{% t "موازنة سنة" "Budget year" %}
+        <select class="form-select form-select-sm" id="smYear" data-testid="sim-year"></select></label>
+      <div class="sm-presets" id="smPresets" data-testid="sim-presets" role="group" aria-label="{% t 'سيناريوهات جاهزة' 'Ready-made scenarios' %}"></div>
+      <div class="sm-actions">
+        <button type="button" class="btn btn-soft btn-sm" id="smReset" data-testid="sim-reset" title="{% t 'إعادة الضبط' 'Reset' %}"><i class="bi bi-arrow-counterclockwise"></i> <span class="lbl">{% t "إعادة الضبط" "Reset" %}</span></button>
+        <button type="button" class="btn btn-soft btn-sm" id="smLink" title="{% t 'نسخ رابط السيناريو' 'Copy scenario link' %}"><i class="bi bi-link-45deg"></i> <span class="lbl">{% t "نسخ رابط السيناريو" "Copy scenario link" %}</span></button>
+        <button type="button" class="btn btn-soft btn-sm" id="smXls" title="{% t 'تصدير إلى Excel' 'Export to Excel' %}"><i class="bi bi-file-earmark-excel"></i> <span class="lbl">Excel</span></button>
+        <button type="button" class="btn btn-primary btn-sm" data-print><i class="bi bi-printer"></i> {% t "طباعة" "Print" %}</button>
+      </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-5">
+        <div class="card-x sm-panel" data-testid="sim-levers">
+          <h2 class="sm-h"><i class="bi bi-cash-stack c-green"></i> {% t "الإيرادات" "Revenues" %}</h2>
+          <div id="smRev"></div>
+          <h2 class="sm-h"><i class="bi bi-wallet2 c-orange"></i> {% t "النفقات حسب القطاع" "Spending by sector" %}
+            <span class="sm-all"><button type="button" class="btn btn-soft btn-xs" data-all="-1">−1%</button><button type="button" class="btn btn-soft btn-xs" data-all="1">+1%</button></span></h2>
+          <div id="smExp"></div>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="sm-results" id="smResults" data-testid="sim-results">
+          <div class="sm-kpis" id="smKpis" data-testid="sim-kpis"></div>
+          <div class="sm-verdict" id="smVerdict" data-testid="sim-verdict" aria-live="polite"></div>
+          <div class="card-x chart-card">
+            <div class="ch-head"><div><h3>{% t "الموازنة الأصلية مقابل سيناريوك" "The budget vs your scenario" %}</h3><p class="ch-sub">{% t "العمود الفاتح: قانون الموازنة · العمود الداكن: سيناريوك" "Light bar: the budget law · dark bar: your scenario" %}</p></div></div>
+            <div id="smBalance" class="chart" data-testid="sim-balance"></div>
+          </div>
+          <div class="card-x chart-card mt-4">
+            <div class="ch-head"><div><h3>{% t "أثر كل قرار على العجز" "How each decision moves the deficit" %}</h3><p class="ch-sub">{% t "الأخضر يخفض العجز، والأحمر يزيده" "Green lowers the deficit, red raises it" %}</p></div></div>
+            <div id="smChanges" class="chart" data-testid="sim-changes"></div>
+          </div>
+          <div class="card-x mt-4 sm-table-card">
+            <h3 class="h6 fw-bold mb-2">{% t "تفاصيل السيناريو" "Scenario details" %}</h3>
+            <div class="table-wrap"><table class="table-x sm-table" id="smTable" data-testid="sim-table"></table></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <a href="#smResults" class="sm-mini" id="smMini" data-testid="sim-mini"></a>
+    <p class="src-note mt-3"><i class="bi bi-info-circle"></i> {% t "محاكاة توضيحية تحسب الأثر الحسابي المباشر للتغيير على أرقام قانون الموازنة، ولا تشمل الآثار الاقتصادية غير المباشرة (مثل أثر الإنفاق على النمو أو على الإيرادات). المصدر: قوانين الموازنة العامة — دائرة الموازنة العامة." "An illustrative simulation of the direct arithmetic effect of each change on the budget-law figures; it does not model indirect economic effects (such as spending feeding back into growth or revenue). Source: General Budget Laws — General Budget Department." %}</p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script src="{% vstatic 'js/gbx.js' %}"></script>
+<script src="{% vstatic 'js/simulator.js' %}"></script>
+{% endblock %}

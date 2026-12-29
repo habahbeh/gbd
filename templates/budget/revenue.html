@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load static gbd %}
+{% block title %}{% t "الإيرادات العامة" "Public revenues" %} {{ year }}{% endblock %}
+{% block content %}
+{% t "الإيرادات العامة" "Public revenues" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 icon="bi-cash-stack" c1=tx1 c1u="/"|add:LANG|add:"/budget/" tools=1 %}
+{% include "partials/dash_nav.html" with active="revenue" %}
+<section class="section-sm">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.total_revenue key="total_revenue" icon="bi-cash-stack" %}</div>
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.tax_revenue key="tax_revenue" icon="bi-receipt" %}</div>
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.nontax_revenue key="nontax_revenue" icon="bi-coin" cls="k-gold" %}</div>
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.grants key="grants" icon="bi-globe2" %}</div>
+    </div>
+    <div class="row g-4 mt-1">
+      <div class="col-lg-5"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "هيكل الإيرادات" "Revenue structure" %} {{ year }}</h3><p class="ch-sub">{% t "اضغط على أي فئة لعرض بنودها" "Click a category to drill down" %}</p></div>
+          <div class="ch-tools"><button class="tool-btn" data-png="#revSun" data-name="revenue-structure"><i class="bi bi-image"></i></button></div></div>
+        <div id="revSun" class="chart lg"></div>
+      </div></div>
+      <div class="col-lg-7"><div class="card-x chart-card h-100">
+        <div class="ch-head"><div><h3>{% t "تطور البنود الرئيسية" "Main items over time" %}</h3><p class="ch-sub" id="trendSub">{% t "اختر بنداً من الجدول لعرض تطوره" "Pick an item in the table to see its trend" %}</p></div>
+          <div class="ch-tools"><button class="tool-btn" data-png="#revTrend" data-name="revenue-trend"><i class="bi bi-image"></i></button></div></div>
+        <div id="revTrend" class="chart lg"></div>
+      </div></div>
+    </div>
+    <div class="card-x card-pad mt-4">
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-3"><h3 class="h5 m-0">{% t "تفاصيل الإيرادات حسب البند" "Revenue detail by item" %} — {{ year }}</h3>
+        <input class="form-control form-control-sm ms-auto" style="max-width:240px" id="revFilter" placeholder="{% t 'تصفية…' 'Filter…' %}">
+        <button class="btn btn-soft btn-sm" id="revCsv"><i class="bi bi-download"></i> CSV</button></div>
+      <div class="rv-views mb-3"><span class="small text-ink-3"><i class="bi bi-eye"></i> {% t "طريقة العرض" "View as" %}</span>
+        <div class="seg rv-seg" id="revView" data-group="revView" role="group" data-testid="rev-views">
+          <button class="active" data-value="table" aria-pressed="true"><i class="bi bi-table"></i>{% t "جدول" "Table" %}</button>
+          <button data-value="bars"><i class="bi bi-bar-chart-steps"></i>{% t "ترتيب" "Ranking" %}</button>
+          <button data-value="tree"><i class="bi bi-grid-1x2"></i>{% t "مربعات" "Tiles" %}</button>
+          <button data-value="years"><i class="bi bi-bar-chart-line"></i>{% t "عبر السنوات" "Over the years" %}</button>
+          <button data-value="dinar"><i class="bi bi-grid-3x3-gap"></i>{% t "كل 100 دينار" "Per 100 JOD" %}</button>
+        </div></div>
+      <div data-rv="bars" hidden><div id="rvBars" class="chart" data-testid="rv-bars"></div></div>
+      <div data-rv="tree" hidden><div id="rvTree" class="chart lg" data-testid="rv-tree"></div></div>
+      <div data-rv="years" hidden><div class="d-flex flex-wrap gap-2 align-items-center mb-2"><div class="seg seg-sm" id="rvYMode" data-group="rvYMode" role="group">
+          <button class="active" data-value="abs" aria-pressed="true">{% t "القيم" "Amounts" %}</button><button data-value="share">{% t "الحصص %" "Shares %" %}</button></div></div>
+        <div id="rvYears" class="chart lg" data-testid="rv-years"></div></div>
+      <div data-rv="dinar" hidden><div class="rv-dinar"><div class="dinar-grid rv-waffle" id="rvWaffle" data-testid="rv-waffle"></div></div></div>
+      <div data-rv="table" class="et-table-wrap rv-table"><table class="et-table rv-et" data-testid="revenue-table"><thead><tr><th class="et-rk"><button type="button" tabindex="-1">#</button></th><th><button type="button" tabindex="-1">{% t "البند" "Item" %}</button></th><th class="r"><button type="button" tabindex="-1">{% t "القيمة (دينار)" "Amount (JOD)" %}</button></th><th class="et-sh-h"><button type="button" tabindex="-1">{% t "الحصة من الإيرادات" "Share of revenue" %}</button></th><th class="et-ch-h"><button type="button" tabindex="-1">{% t "النوع" "Type" %}</button></th></tr></thead><tbody id="revBody"><tr><td colspan="6"><div class="typing p-3"><span></span><span></span><span></span></div></td></tr></tbody></table></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var YEAR = {{ year }}, kpi = {{ kpi|to_json }}, T = GBD.T, EN = GBD.LANG === 'en';
+  GBD.api('revenue', { year: YEAR }).then(function (d) {
+    var items = d.items.filter(function (r) { return r.value !== null; });
+    var tax = items.filter(function (r) { return r.key[0] === '1' && r.key.slice(0, 2) === '11'; });
+    var top = items.filter(function (r) { return r.key.length === 3; });
+    var total = kpi.total_revenue.value || top.reduce(function (a, b) { return a + b.value; }, 0);
+    // group by first two digits
+    var groupNames = { '11': kpi.tax_revenue.name, '12': EN ? 'Social contributions' : 'المساهمات الاجتماعية', '13': kpi.grants.name, '14': kpi.nontax_revenue.name };
+    var colors = { '11': GBD.css('--teal-600'), '12': '#2f7fb5', '13': '#34497a', '14': GBD.css('--gold-500') };
+    var groups = {};
+    top.forEach(function (r) { var g = r.key.slice(0, 2); (groups[g] = groups[g] || { name: groupNames[g] || g, color: colors[g], value: 0, children: [] }); groups[g].value += r.value; groups[g].children.push({ name: r.name, value: r.value }); });
+    GBD.sunburst('#revSun', Object.keys(groups).sort().map(function (k) { return groups[k]; }).filter(function (g) { return g.value > 0; }));
+    var RV_IC = { '111': 'bi-briefcase', '112': 'bi-people', '113': 'bi-house-door', '114': 'bi-cart3', '115': 'bi-globe2', '116': 'bi-receipt', '117': 'bi-gift',
+      '121': 'bi-person-badge', '122': 'bi-shield-plus', '12': 'bi-people', '131': 'bi-globe-americas', '132': 'bi-building-check', '133': 'bi-bank2', '13': 'bi-gift',
+      '141': 'bi-bank', '142': 'bi-shop', '143': 'bi-shield-exclamation', '144': 'bi-arrow-left-right', '145': 'bi-three-dots', '14': 'bi-cash-coin', '15': 'bi-safe2' };
+    var body = document.getElementById('revBody');
+    var PAL = GBD.PALETTE, maxv = Math.max.apply(null, top.map(function (r) { return r.value; }));
+    var rank = top.slice().sort(function (a, b) { return b.value - a.value; });
+    rank.forEach(function (r, i) { r.color = PAL[i % PAL.length]; });
+    body.innerHTML = top.map(function (r) {
+      var sh = r.value / total * 100;
+      var ic = RV_IC[r.key] || RV_IC[r.key.slice(0, 2)] || 'bi-cash-coin', col = r.color || colors[r.key.slice(0, 2)] || '#0f7c7a';
+      return '<tr data-key="' + r.key + '" style="cursor:pointer;--sc:' + col + '" tabindex="0">' +
+        '<td class="et-rk"><span class="et-rank">' + r.key + '</span></td>' +
+        '<td class="et-ent"><span class="et-link"><span class="et-ic"><i class="bi ' + ic + '"></i></span><span class="et-nm"><b>' + r.name + '</b><small><span class="et-sec-m">' + GBDfmt.pct(sh) + '</span></small></span></span></td>' +
+        '<td class="r et-val" data-v="' + r.value + '"><b>' + GBDfmt.money(r.value) + '</b> <div class="rv-full">' + GBDfmt.full(r.value) + '</div></td>' +
+        '<td class="et-sh"><div class="et-bar"><span class="trk"><span style="width:' + (r.value / maxv * 100).toFixed(1) + '%"></span></span><em dir="ltr">' + GBDfmt.pct(sh) + '</em></div></td>' +
+        '<td class="et-ch"><span class="badge-type ' + r.type + '">' + (T[r.type] || '') + '</span></td></tr>';
+    }).join('');
+    function trend(key) {
+      var s = d.series[key] || [], yrs = s.map(function (x) { return x.year; });
+      var fe = (s.find(function (x) { return x.type !== 'actual'; }) || {}).year;
+      GBD.trend('#revTrend', { years: yrs, estimateFrom: fe, series: [{ name: d.names[key], data: s.map(function (x) { return { value: x.value, type: x.type }; }), color: colors[key.slice(0, 2)] || GBD.css('--teal-600') }] });
+      document.getElementById('trendSub').textContent = d.names[key];
+      body.querySelectorAll('tr').forEach(function (tr) { tr.classList.toggle('table-active', tr.dataset.key === key); });
+    }
+    body.addEventListener('click', function (e) { var tr = e.target.closest('tr[data-key]'); if (tr) trend(tr.dataset.key); });
+    var biggest = top.slice().sort(function (a, b) { return b.value - a.value; })[0]; if (biggest) trend(biggest.key);
+    document.getElementById('revFilter').addEventListener('input', function () { var q = this.value.trim(); body.querySelectorAll('tr').forEach(function (tr) { tr.style.display = !q || tr.textContent.indexOf(q) >= 0 ? '' : 'none'; }); });
+    /* ---- other views of the same items ---- */
+    var drawn = {};
+    function views(v) {
+      document.querySelectorAll('[data-rv]').forEach(function (el) { el.hidden = el.dataset.rv !== v; });
+      if (drawn[v]) { var c = document.querySelector('[data-rv="' + v + '"] [_echarts_instance_]'); if (c) echarts.getInstanceByDom(c).resize(); return; }
+      drawn[v] = true;
+      if (v === 'bars') {
+        document.getElementById('rvBars').style.height = (rank.length * 40 + 30) + 'px';
+        GBD.barh('#rvBars', rank.map(function (r) { return { name: r.name, value: r.value, color: r.color }; }), { share: true, labelWidth: 220 });
+      }
+      if (v === 'tree') GBD.treemap('#rvTree', Object.keys(groups).sort().map(function (k) { var g = groups[k];
+        return { name: g.name, value: g.value, color: g.color, children: g.children.map(function (c) { var r = top.filter(function (x) { return x.name === c.name; })[0]; return { name: c.name, value: c.value, color: r && r.color }; }) }; }).filter(function (g) { return g.value > 0; }));
+      if (v === 'years') yearsChart();
+      if (v === 'dinar') waffle();
+    }
+    var yMode = 'abs';
+    function yearsChart() {
+      var ys = {}; rank.forEach(function (r) { (d.series[r.key] || []).forEach(function (x) { if (x.value !== null) ys[x.year] = 1; }); });
+      ys = Object.keys(ys).map(Number).sort(function (a, b) { return a - b; });
+      var M = {}; rank.forEach(function (r) { M[r.key] = {}; (d.series[r.key] || []).forEach(function (x) { M[r.key][x.year] = x.value || 0; }); });
+      var tot = ys.map(function (y) { return rank.reduce(function (a, r) { return a + (M[r.key][y] || 0); }, 0) || 1; });
+      GBD.mount('#rvYears', function (b) {
+        return GBD.merge(b, { legend: { show: true, type: 'scroll', bottom: 0, textStyle: { color: b._ink2 } }, grid: { top: 16, left: 8, right: 8, bottom: 44, containLabel: true },
+          tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, formatter: function (p) { var y = +p[0].axisValue, j = ys.indexOf(y);
+            return '<b>' + y + '</b>' + p.filter(function (q) { return q.value; }).sort(function (a, b) { return b.value - a.value; }).map(function (q) { var raw = M[rank[q.seriesIndex].key][y] || 0;
+              return GBD.tipRow(q.color, q.seriesName, GBDfmt.money(raw) + ' · ' + (raw / tot[j] * 100).toFixed(1) + '%'); }).join(''); } },
+          xAxis: GBD.merge(GBD.axisCommon(b), { type: 'category', inverse: GBD.RTL, data: ys.map(String) }),
+          yAxis: GBD.merge(GBD.axisCommon(b), { type: 'value', max: yMode === 'share' ? 100 : null, position: GBD.RTL ? 'right' : 'left', axisLabel: { formatter: yMode === 'share' ? '{value}%' : GBD.axisMoney } }),
+          series: rank.map(function (r, i) { return { type: 'bar', stack: 'r', name: r.name, barWidth: '58%', itemStyle: { color: r.color },
+            data: ys.map(function (y, j) { var v = M[r.key][y] || 0; return yMode === 'share' ? +(v / tot[j] * 100).toFixed(2) : v; }) }; }) });
+      }, { values: false });
+    }
+    document.getElementById('rvYMode').addEventListener('seg:change', function (e) { yMode = e.detail; yearsChart(); });
+    function waffle() {
+      var sum = rank.reduce(function (a, r) { return a + r.value; }, 0), cnt = rank.map(function (r) { return Math.floor(r.value / sum * 100); });
+      var rem = 100 - cnt.reduce(function (a, b) { return a + b; }, 0);
+      rank.map(function (r, i) { return [r.value / sum * 100 - cnt[i], i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, rem).forEach(function (x) { cnt[x[1]]++; });
+      var g = document.getElementById('rvWaffle'); g.innerHTML = '';
+      cnt.forEach(function (c, i) { for (var k = 0; k < c; k++) { var sq = document.createElement('span'); sq.title = rank[i].name; sq.dataset.i = i; g.appendChild(sq); } });
+      g.querySelectorAll('span').forEach(function (sq, k) { setTimeout(function () { sq.style.background = rank[sq.dataset.i].color; }, 30 + k * 10); });
+      GBD.chips('#rvWaffle', rank.map(function (r) { return { name: r.name, value: r.value, color: r.color }; }), sum);
+    }
+    document.getElementById('revView').addEventListener('seg:change', function (e) { views(e.detail); });
+
+    document.getElementById('revCsv').onclick = function () { GBD.exportCsv([['code', 'item', 'amount_jod', 'type']].concat(top.map(function (r) { return [r.key, r.name, r.value, r.type]; })), 'gbd-revenue-' + YEAR); };
+  });
+})();
+</script>
+{% endblock %}

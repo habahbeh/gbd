@@ -1,0 +1,15 @@
+Django==5.2.20
+whitenoise==6.12.0
+django-import-export==4.4.0
+tablib==3.9.0
+bleach==6.2.0
+django-axes==9.0.0
+openpyxl==3.1.5
+pypdf==6.14.2
+requests==2.32.3
+beautifulsoup4==4.13.5
+Pillow==13.0.0
+# PostgreSQL in production (optional; SQLite is used when GBD_DB_NAME is not set)
+# psycopg[binary]>=3.2
+# end-to-end tests
+playwright==1.62.0

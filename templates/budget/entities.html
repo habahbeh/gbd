@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load gbd l10n %}
+{% block title %}{% t "الوزارات والدوائر الحكومية" "Ministries & government departments" %}{% endblock %}
+{% block scripts %}
+<script nonce="{{ CSP_NONCE }}">
+/* sortable entity table: click a header to sort, click again to reverse */
+(function () {
+  var t = document.querySelector('.et-table'); if (!t) return;
+  var tb = t.tBodies[0], cur = 'rank', dir = 1;
+  t.querySelectorAll('[data-sort]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.dataset.sort; dir = (k === cur) ? -dir : (k === 'name' || k === 'sector' || k === 'rank' ? 1 : -1); cur = k;
+      t.querySelectorAll('[data-sort]').forEach(function (x) { x.classList.remove('on', 'asc', 'desc'); x.closest('th').removeAttribute('aria-sort'); });
+      b.classList.add('on', dir > 0 ? 'asc' : 'desc'); b.closest('th').setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending');
+      var rows = [].slice.call(tb.rows), num = k !== 'name' && k !== 'sector';
+      rows.sort(function (a, c) {
+        var x = a.dataset[k], y = c.dataset[k];
+        if (num) { x = x === '' ? -1e18 : +x; y = y === '' ? -1e18 : +y; return (x - y) * dir; }
+        return x.localeCompare(y, document.documentElement.lang) * dir;
+      });
+      rows.forEach(function (r) { tb.appendChild(r); });
+    });
+  });
+})();
+</script>
+{% endblock %}
+{% block content %}
+{% t "الوزارات والدوائر الحكومية" "Ministries & government departments" as tx0 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 icon="bi-bank" c1=tx1 c1u="/"|add:LANG|add:"/budget/" %}
+{% include "partials/dash_nav.html" with active="entities" %}
+<section class="section-sm pb-5">
+  <div class="container" data-views-scope>
+    <div class="et-stats" data-testid="entity-stats">
+      <div class="et-stat c-teal"><span class="ic"><i class="bi bi-cash-stack"></i></span><div><small>{% t "مجموع النفقات المعروضة" "Total shown" %}</small><b>{{ stats.total|money }} <em>{{ stats.total|unit }}</em></b><span>{% t "السنة المالية" "Fiscal year" %} {{ year }}</span></div></div>
+      <div class="et-stat c-blue"><span class="ic"><i class="bi bi-buildings"></i></span><div><small>{% t "عدد الجهات" "Entities" %}</small><b>{{ stats.count }}</b><span>{% t "ضمن" "across" %} {{ stats.sectors }} {% t "قطاعات" "sectors" %}</span></div></div>
+      <div class="et-stat c-gold"><span class="ic"><i class="bi bi-bullseye"></i></span><div><small>{% t "تركّز الإنفاق" "Concentration" %}</small><b>{{ stats.top5|pct:1 }}</b><span>{% t "حصة أكبر 5 جهات" "share of the top 5" %}</span></div></div>
+      <div class="et-stat c-green"><span class="ic"><i class="bi bi-arrow-down-up"></i></span><div><small>{% t "مقارنة بـ" "Versus" %} {{ prev_year }}</small><b><span class="up">▲ {{ stats.up }}</span> <span class="down">▼ {{ stats.down }}</span></b><span>{% t "جهات ارتفعت / انخفضت مخصصاتها" "entities up / down" %}</span></div></div>
+    </div>
+
+    <form class="doc-toolbar et-toolbar" method="get" data-testid="entity-filters">
+      <input type="hidden" name="year" value="{{ year }}">
+      <div class="dt-row">
+        <label class="dt-search flex-grow-1"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ q }}" placeholder="{% t 'ابحث باسم الجهة أو رقم الفصل… مثال: الصحة، 2503' 'Search by entity or chapter… e.g. Health, 2503' %}" aria-label="{% t 'بحث' 'Search' %}"></label>
+        <select class="form-select et-sel" name="sector" aria-label="{% t 'القطاع' 'Sector' %}"><option value="">{% t "جميع القطاعات" "All sectors" %}</option>{% for s in sectors %}<option value="{{ s.code }}" {% if s.code == sector %}selected{% endif %}>{{ s|tr:"name" }}</option>{% endfor %}</select>
+        <select class="form-select et-sel" name="kind" aria-label="{% t 'النوع' 'Type' %}"><option value="ministry" {% if kind == 'ministry' %}selected{% endif %}>{% t "وزارات ودوائر" "Ministries & departments" %}</option><option value="unit" {% if kind == 'unit' %}selected{% endif %}>{% t "وحدات حكومية" "Government units" %}</option></select>
+        <button class="btn btn-primary dt-go"><i class="bi bi-funnel"></i> {% t "تطبيق" "Apply" %}</button>
+      </div>
+      <div class="dt-row">
+        <span class="dt-count" data-testid="entity-count"><b>{{ items|length }}</b> {% t "جهة" "entities" %} · {% t "السنة المالية" "Fiscal year" %} {{ year }}</span>
+        {% if q or sector %}<a class="dt-clear" href="?year={{ year }}&kind={{ kind }}"><i class="bi bi-x-circle"></i> {% t "مسح الكل" "Clear all" %}</a>{% endif %}
+        <div class="view-switch dt-views ms-auto" data-default="table" data-key="gbd:entview" data-testid="entity-views" role="group" aria-label="{% t 'طريقة العرض' 'View' %}">
+          <button type="button" class="c-teal" data-view="table"><i class="bi bi-table"></i><span>{% t "جدول" "Table" %}</span></button>
+          <button type="button" class="c-blue" data-view="cards"><i class="bi bi-grid-3x2-gap"></i><span>{% t "بطاقات" "Cards" %}</span></button>
+          <button type="button" class="c-purple" data-view="sector"><i class="bi bi-diagram-3"></i><span>{% t "حسب القطاع" "By sector" %}</span></button>
+        </div>
+      </div>
+    </form>
+
+    <div>
+    {% if items %}
+    <div class="doc-view" data-v="table">
+      <div class="et-table-wrap">
+        <table class="et-table" data-testid="entities-table">
+          <thead><tr>
+            <th class="et-rk"><button type="button" data-sort="rank" class="on">#</button></th>
+            <th><button type="button" data-sort="name">{% t "الجهة" "Entity" %}</button></th>
+            <th class="et-sec-h"><button type="button" data-sort="sector">{% t "القطاع" "Sector" %}</button></th>
+            <th class="r"><button type="button" data-sort="value">{% t "النفقات" "Spending" %}</button></th>
+            <th class="et-sh-h"><button type="button" data-sort="value">{% t "الحصة من الإجمالي" "Share of total" %}</button></th>
+            <th class="r et-ch-h"><button type="button" data-sort="chg">{% t "التغير عن" "Change vs" %} {{ prev_year }}</button></th>
+            <th class="et-go-h"><span class="visually-hidden">{% t "فتح" "Open" %}</span></th>
+          </tr></thead>
+          <tbody>
+          {% for it in items %}
+            <tr data-code="{{ it.c.code }}" data-rank="{{ it.rank }}" data-name="{{ it.c|tr:'name' }}" data-sector="{{ it.c.sector|tr:'name'|default:'' }}" data-value="{{ it.value|default_if_none:''|unlocalize }}" data-chg="{{ it.chg|default_if_none:''|unlocalize }}" style="--sc:{{ it.c.sector.color|default:'#8a94a6' }}">
+              <td class="et-rk"><span class="et-rank{% if it.rank <= 3 %} top t{{ it.rank }}{% endif %}">{{ it.rank }}</span></td>
+              <td class="et-ent"><a href="/{{ LANG }}/budget/entity/{{ it.c.code }}" class="et-link">
+                <span class="et-ic"><i class="bi {{ it.c.sector.icon|default:'bi-building' }}"></i></span>
+                <span class="et-nm"><b>{{ it.c|tr:"name" }}</b><small><span class="et-code">{% t "فصل" "Ch." %} {{ it.c.code }}</span><span class="et-sec-m">{{ it.c.sector|tr:"name"|default:"—" }}</span></small></span></a></td>
+              <td class="et-sec"><span class="et-pill">{{ it.c.sector|tr:"name"|default:"—" }}</span></td>
+              <td class="r et-val">{% if it.value is not None %}<b>{{ it.value|money }}</b> <small>{{ it.value|unit }}</small>{% else %}<span class="text-ink-3">—</span>{% endif %}</td>
+              <td class="et-sh">{% if it.share is not None %}<div class="et-bar"><span class="trk"><span style="width:{{ it.w|unlocalize }}%"></span></span><em dir="ltr">{{ it.share|pct:1 }}</em></div>{% endif %}</td>
+              <td class="r et-ch">{% if it.chg is not None %}<span class="et-delta {% if it.chg >= 0 %}up{% else %}down{% endif %}" dir="ltr">{% if it.chg >= 0 %}▲ +{% else %}▼ {% endif %}{{ it.chg|floatformat:"1u" }}%</span>{% else %}<span class="et-delta na">{% t "جديد" "new" %}</span>{% endif %}</td>
+              <td class="et-go"><a href="/{{ LANG }}/budget/entity/{{ it.c.code }}" tabindex="-1" aria-hidden="true"><i class="bi bi-chevron-{% if LANG == 'en' %}right{% else %}left{% endif %}"></i></a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="doc-view" data-v="cards" hidden>
+      <div class="et-cards">
+      {% for it in items %}
+        <a class="et-card" href="/{{ LANG }}/budget/entity/{{ it.c.code }}" style="--sc:{{ it.c.sector.color|default:'#8a94a6' }}">
+          <div class="et-card-top"><span class="et-ic"><i class="bi {{ it.c.sector.icon|default:'bi-building' }}"></i></span><span class="et-rank{% if it.rank <= 3 %} top t{{ it.rank }}{% endif %}">{{ it.rank }}</span></div>
+          <b class="et-card-nm">{{ it.c|tr:"name" }}</b>
+          <small class="et-card-sub">{% t "فصل" "Ch." %} {{ it.c.code }} · {{ it.c.sector|tr:"name"|default:"—" }}</small>
+          <div class="et-card-v">{% if it.value is not None %}{{ it.value|money }} <small>{{ it.value|unit }}</small>{% else %}—{% endif %}</div>
+          <div class="et-bar"><span class="trk"><span style="width:{{ it.w|unlocalize }}%"></span></span><em dir="ltr">{{ it.share|pct:1 }}</em></div>
+          {% if it.chg is not None %}<span class="et-delta {% if it.chg >= 0 %}up{% else %}down{% endif %}" dir="ltr">{% if it.chg >= 0 %}▲ +{% else %}▼ {% endif %}{{ it.chg|floatformat:"1u" }}%</span>{% endif %}
+        </a>
+      {% endfor %}
+      </div>
+    </div>
+
+    <div class="doc-view" data-v="sector" hidden>
+      {% regroup items|dictsort:"c.sector.order" by c.sector as groups %}
+      <div class="et-groups">
+      {% for g in groups %}
+        <section class="et-group" style="--sc:{{ g.grouper.color|default:'#8a94a6' }}">
+          <header><span class="et-ic"><i class="bi {{ g.grouper.icon|default:'bi-building' }}"></i></span><h3>{{ g.grouper|tr:"name"|default:"—" }}</h3><span class="et-g-n">{{ g.list|length }} {% t "جهة" "entities" %}</span></header>
+          <ol>{% for it in g.list %}<li><a href="/{{ LANG }}/budget/entity/{{ it.c.code }}"><span class="nm">{{ it.c|tr:"name" }}</span><span class="et-bar"><span class="trk"><span style="width:{{ it.w|unlocalize }}%"></span></span></span><b>{% if it.value is not None %}{{ it.value|money }} <small>{{ it.value|unit }}</small>{% else %}—{% endif %}</b></a></li>{% endfor %}</ol>
+        </section>
+      {% endfor %}
+      </div>
+    </div>
+    {% else %}
+      <div class="card-x card-pad"><div class="empty"><i class="bi bi-search"></i>{% t "لا توجد نتائج" "No results" %}</div></div>
+    {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

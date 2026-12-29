@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% load static gbd l10n %}
+{% block title %}{% t "موازنة المواطن" "Citizen budget" %} {{ year }}{% endblock %}
+{% block content %}
+{% t "موازنة المواطن" "Citizen budget" as tx0 %}{% t "الموازنة العامة بلغة بسيطة" "The General Budget in plain language" as tx2 %}{% t "بيانات الموازنة" "Budget data" as tx1 %}
+{% include "partials/page_hero.html" with title=tx0 sub=tx2 icon="bi-person-heart" c1=tx1 c1u="/"|add:LANG|add:"/budget/" tools=1 %}
+{% include "partials/dash_nav.html" with active="citizen" %}
+
+<section class="section">
+  <div class="container">
+    <div class="sec-head reveal"><div><span class="sec-kicker">{% t "الصورة الكبيرة" "The big picture" %}</span><h2 class="sec-title">{% t "موازنة" "The" %} {{ year }} {% t "في يوم واحد" "budget in a single day" %}</h2>
+      <p class="sec-sub">{% t "تقسيم الأرقام السنوية على 365 يوماً لتقريب حجمها." "Annual figures divided by 365 days to make them tangible." %}</p></div></div>
+    <div class="row g-3">
+      <div class="col-md-4 reveal"><div class="card-x card-pad h-100 text-center"><i class="bi bi-cash-coin fs-1 text-teal"></i><div class="a-val num mt-2" data-testid="daily-revenue" id="dRev"></div><div class="fw-semibold">{% t "إيرادات تحصّلها الخزينة يومياً" "collected in revenue every day" %}</div></div></div>
+      <div class="col-md-4 reveal d1"><div class="card-x card-pad h-100 text-center"><i class="bi bi-wallet2 fs-1" style="color:var(--gold-600)"></i><div class="a-val num mt-2" style="color:var(--gold-600)" id="dExp"></div><div class="fw-semibold">{% t "تنفقها الحكومة يومياً" "spent by government every day" %}</div></div></div>
+      <div class="col-md-4 reveal d2"><div class="card-x card-pad h-100 text-center"><i class="bi bi-graph-down-arrow fs-1" style="color:#b5443d"></i><div class="a-val num mt-2" style="color:#b5443d" id="dDef"></div><div class="fw-semibold">{% t "فجوة يومية تُموَّل بالاقتراض" "daily gap financed by borrowing" %}</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-5 reveal"><span class="sec-kicker">{% t "من أين تأتي الأموال؟" "Where does the money come from?" %}</span>
+        <h2 class="sec-title">{% t "كل 100 دينار تنفقها الحكومة مصدرها:" "Every 100 dinars the government spends comes from:" %}</h2>
+        <p class="sec-sub">{% t "الضرائب هي المصدر الأكبر، تليها الإيرادات غير الضريبية (رسوم، أرباح، بيع خدمات) ثم المنح الخارجية، والباقي يُغطّى بالاقتراض." "Taxes are the largest source, followed by non-tax revenue (fees, dividends, services), then foreign grants; the rest is borrowed." %}</p></div>
+      <div class="col-lg-7 reveal d1"><div class="card-x card-pad"><div id="srcStrip" class="d-grid gap-3" data-testid="source-strip"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="sec-head reveal"><div><span class="sec-kicker">{% t "أين تذهب الأموال؟" "Where does the money go?" %}</span><h2 class="sec-title">{% t "كل 100 دينار من النفقات تذهب إلى:" "Every 100 dinars of spending goes to:" %}</h2>
+      <p class="sec-sub">{% t "حسب التصنيف الوظيفي للنفقات (الغرض من الإنفاق) لعام" "By functional classification (purpose of spending) for" %} {{ fyear }}.</p></div></div>
+    <div class="row g-3" data-testid="func-cards">
+      {% for f in funcs %}
+      <div class="col-6 col-md-4 col-xl-3 reveal"><div class="card-x card-pad h-100 func-card" data-total="{{ f.total|unlocalize }}">
+        <div class="d-flex align-items-center gap-2"><span class="ic-box {% cycle '' 'gold' 'navy' %}" style="width:44px;height:44px;font-size:1.2rem"><i class="bi {{ f.icon|default:'bi-circle' }}"></i></span><span class="ms-auto fw-800 fs-3 num text-teal fshare">—</span></div>
+        <h3 class="fs-6 fw-bold mt-3 mb-1">{{ f.name }}</h3><div class="small text-ink-3 num">{{ f.total|money }} {{ f.total|unit }}</div>
+        <div class="kpi p-0 mt-2"><div class="bar"><span class="fbar" style="width:0"></span></div></div>
+      </div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="sec-head reveal"><div><span class="sec-kicker">{% t "أرقام تهمّك" "Figures that matter" %}</span><h2 class="sec-title">{% t "بنود رئيسية في النفقات الجارية" "Key current spending items" %}</h2></div></div>
+    <div class="row g-3">
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.civil key="civil" icon="bi-people" %}</div>
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.pensions key="pensions" icon="bi-person-walking" cls="k-gold" %}</div>
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.interest key="interest" icon="bi-bank2" %}</div>
+      <div class="col-6 col-lg-3">{% include "partials/kpi.html" with k=kpi.subsidies key="subsidies" icon="bi-basket" cls="k-gold" %}</div>
+    </div>
+  </div>
+</section>
+
+{% if ex.daily %}
+<section class="section">
+  <div class="container">
+    <div class="sec-head reveal"><div><span class="sec-kicker">{% t "الموازنة في حياتنا اليومية" "The budget in daily life" %}</span>
+      <h2 class="sec-title">{% t "كيف تنعكس الموازنة على الخدمات التي نستخدمها؟" "How does the budget shape the services we use?" %}</h2>
+      <p class="sec-sub">{% t "اختر خدمة لتعرف مخصصاتها في موازنة" "Pick a service to see its allocation in the" %} {{ year }} {% t "والفرق بين نفقاتها الجارية والرأسمالية." "budget and how it splits into current and capital spending." %}</p></div></div>
+    <div class="row g-3" data-testid="daily-cards">
+      {% for e in ex.daily %}
+      <div class="col-sm-6 col-lg-4 reveal">
+        <button type="button" class="card-x tile w-100 text-start h-100 border-0" data-bs-toggle="modal" data-bs-target="#daily{{ e.pk }}" data-testid="daily-card" data-code="{{ e.func_code }}" data-total="{{ e.amount.total|default_if_none:''|unlocalize }}">
+          <span class="ic-box {% cycle '' 'gold' 'navy' %}"><i class="bi {{ e.icon }}"></i></span>
+          <h3>{{ e|tr:"title" }}</h3><p>{{ e|tr:"question" }}</p>
+          {% if e.amount %}<span class="fw-800 fs-4 num text-teal">{{ e.amount.total|money }} <small class="fs-6 text-ink-3">{{ e.amount.total|unit }}</small></span>
+          <span class="small text-ink-3">{{ e.amount.share|pct:1 }} {% t "من إجمالي النفقات" "of total spending" %}</span>{% endif %}
+          <span class="go mt-2">{% t "اعرف أكثر" "Learn more" %} <i class="bi bi-plus-circle"></i></span>
+        </button>
+      </div>
+      <div class="modal fade" id="daily{{ e.pk }}" tabindex="-1" aria-labelledby="dl{{ e.pk }}" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content" style="border-radius:20px">
+        <div class="modal-header border-0"><span class="ic-box me-2"><i class="bi {{ e.icon }}"></i></span><h3 class="modal-title h5" id="dl{{ e.pk }}">{{ e|tr:"question" }}</h3><button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="{% t 'إغلاق' 'Close' %}"></button></div>
+        <div class="modal-body pt-0">
+          <p class="fs-6 lh-lg">{{ e|tr:"body" }}</p>
+          {% if e.amount %}
+          <div class="row g-2 text-center my-3">
+            <div class="col-4"><div class="card-x card-pad py-3"><div class="small text-ink-3">{% t "جارية" "Current" %}</div><div class="fw-bold num">{{ e.amount.current|money }}</div><div class="small text-ink-3">{{ e.amount.current|unit }}</div></div></div>
+            <div class="col-4"><div class="card-x card-pad py-3"><div class="small text-ink-3">{% t "رأسمالية" "Capital" %}</div><div class="fw-bold num" style="color:var(--gold-600)">{{ e.amount.capital|money }}</div><div class="small text-ink-3">{{ e.amount.capital|unit }}</div></div></div>
+            <div class="col-4"><div class="card-x card-pad py-3"><div class="small text-ink-3">{% t "الإجمالي" "Total" %}</div><div class="fw-bold num text-teal">{{ e.amount.total|money }}</div><div class="small text-ink-3">{{ e.amount.total|unit }}</div></div></div>
+          </div>
+          <div class="kpi p-0"><div class="bar" style="height:10px"><span style="width:{% widthratio e.amount.capital e.amount.total 100 %}%;background:var(--gold-500);transform:none"></span></div></div>
+          <p class="small text-ink-3 mt-2"><i class="bi bi-info-circle"></i> {% if e.func_code|length == 4 %}{% t "بند" "Item" %} «{{ e.amount.name }}» {% t "ضمن قطاع" "within" %} «{{ e.amount.section }}»{% else %}{% t "قطاع" "Sector" %} «{{ e.amount.name }}»{% endif %} · {% t "التصنيف الوظيفي" "Functional classification" %} {{ e.func_code }} · {{ e.amount.year }}</p>
+          {% endif %}
+        </div></div></div></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if ex.stage %}
+<section class="section section-alt">
+  <div class="container">
+    <div class="sec-head reveal"><div><span class="sec-kicker">{% t "رحلة الموازنة" "The budget journey" %}</span>
+      <h2 class="sec-title">{% t "كيف تصبح الموازنة قانوناً؟" "How does the budget become law?" %}</h2>
+      <p class="sec-sub">{% t "تتبّع مثال غرفة صفية جديدة من تقدير كلفتها حتى قياس ما تحقق." "Follow a new classroom from its first cost estimate to measuring results." %}</p></div></div>
+    <div class="card-x card-pad p-md-5" id="journey" data-testid="journey">
+      <div class="d-flex flex-wrap gap-2 mb-4" role="tablist">
+        {% for s in ex.stage %}<button type="button" class="btn btn-soft btn-sm j-step {% if forloop.first %}active{% endif %}" data-i="{{ forloop.counter0 }}" role="tab" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"><i class="bi {{ s.icon }}"></i> <span class="d-none d-md-inline">{{ s|tr:"title" }}</span><span class="d-md-none">{{ forloop.counter }}</span></button>{% endfor %}
+      </div>
+      {% for s in ex.stage %}
+      <div class="j-pane row g-4 align-items-center {% if not forloop.first %}d-none{% endif %}" data-i="{{ forloop.counter0 }}" role="tabpanel">
+        <div class="col-lg-7"><span class="small fw-bold text-teal">{% t "المرحلة" "Step" %} {{ forloop.counter }} {% t "من" "of" %} {{ ex.stage|length }}</span>
+          <h3 class="h4 mt-1">{{ s|tr:"title" }}</h3><p class="lh-lg">{{ s|tr:"body" }}</p></div>
+        <div class="col-lg-5"><div class="card-x card-pad" style="background:var(--gold-100);border-color:transparent"><div class="fw-bold mb-1"><i class="bi bi-mortarboard"></i> {% t "في مثال المدرسة" "At our school" %}</div><p class="m-0 small lh-lg">{{ s|tr:"example" }}</p></div></div>
+      </div>
+      {% endfor %}
+      <div class="d-flex gap-2 mt-4"><button type="button" class="btn btn-soft" id="jPrev">{% t "السابق" "Back" %}</button><button type="button" class="btn btn-primary" id="jNext">{% t "المرحلة التالية" "Next step" %}</button>
+        <a class="ms-auto small align-self-center" href="{{ ex.stage.0.url }}" target="_blank" rel="noopener"><i class="bi bi-book"></i> {% t "دليل دورة الموازنة العامة" "Budget cycle guide" %}</a></div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="container">
+    <div class="sec-head reveal"><div><span class="sec-kicker">{% t "كيف تغيّرت الأرقام؟" "How have the figures changed?" %}</span>
+      <h2 class="sec-title">{% t "مقارنة قوانين الموازنة عبر السنوات" "Comparing budget laws over the years" %}</h2>
+      <p class="sec-sub">{% t "ما أقرّه قانون كل سنة لتلك السنة، مع خيار إظهار الأرقام الفعلية والمعاد تقديرها." "What each year's law approved for that year, with an option to show actual and re-estimated figures." %}</p></div></div>
+    <div class="card-x chart-card" data-testid="law-compare">
+      <div class="ch-head flex-wrap gap-2"><div class="d-flex flex-wrap gap-2 align-items-center">
+          <select class="form-select form-select-sm" id="lawKey" style="max-width:260px" aria-label="{% t 'المؤشر' 'Indicator' %}">{% for k, n in indicators %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select>
+          <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" id="lawStages"><label class="form-check-label small" for="lawStages">{% t "إظهار الفعلي وإعادة التقدير" "Show actual & re-estimate" %}</label></div></div>
+        <div class="ch-tools"><button class="tool-btn" data-png="#lawChart" data-name="budget-laws"><i class="bi bi-image"></i></button></div></div>
+      <div id="lawChart" class="chart lg"></div>
+      <div class="d-flex flex-wrap gap-2 align-items-center mt-2 small">
+        <span>{% t "من" "From" %}</span><select class="form-select form-select-sm" id="lawFrom" style="width:auto"></select>
+        <span>{% t "إلى" "to" %}</span><select class="form-select form-select-sm" id="lawTo" style="width:auto"></select>
+        <span class="fw-bold ms-2" id="lawDelta" data-testid="law-delta"></span></div>
+      <div class="src-note"><i class="bi bi-info-circle"></i>{% t "قيم «مُقرّ»: من جدول خلاصة الموازنة في قانون كل سنة (ومشروع القانون للسنة الأخيرة)." "“Approved” values: from the summary table of each year's law (the draft for the latest year)." %}</div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <span class="sec-kicker">{% t "قاموس الموازنة" "Budget glossary" %}</span><h2 class="sec-title fs-3 mb-3">{% t "مصطلحات بسيطة" "Plain-language terms" %}</h2>
+        <div class="gl-teaser" data-testid="glossary">
+          {% for g in ex.glossary|slice:":6" %}<a class="gl-mini tp-{{ g.topic|default:'basics' }}" href="/{{ LANG }}/budget/glossary#t{{ g.pk }}"><span class="gl-ic"><i class="bi {{ g.icon }}"></i></span><span class="min-w-0"><b>{{ g|tr:"title" }}</b><small>{{ g|tr:"body"|truncatechars:90 }}</small></span></a>{% endfor %}
+        </div>
+        <a class="btn btn-primary mt-3" href="/{{ LANG }}/budget/glossary" data-testid="glossary-link"><i class="bi bi-book-half"></i> {% t "القاموس الكامل" "Full glossary" %} <span class="badge bg-light text-dark ms-1 num">{{ ex.glossary|length }}</span></a>
+      </div>
+      <div class="col-lg-5">
+        <span class="sec-kicker">{% t "للاطلاع أكثر" "Read more" %}</span><h2 class="sec-title fs-3 mb-3">{% t "دليل المواطن للموازنة" "Citizen's guide to the budget" %}</h2>
+        <div class="d-grid gap-2">{% for d in guides %}{% include "partials/doc_row.html" %}{% endfor %}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <span class="sec-kicker">{% t "المنهجية" "Methodology" %}</span><h2 class="sec-title fs-3 mb-3">{% t "المصادر والمنهجية" "Sources and methodology" %}</h2>
+        <div class="d-grid gap-3" data-testid="method">{% for m in ex.method %}<div class="card-x card-pad d-flex gap-3"><span class="ic-box"><i class="bi {{ m.icon }}"></i></span><div><h3 class="h6 fw-bold">{{ m|tr:"title" }}</h3><p class="small m-0 lh-lg">{{ m|tr:"body" }}</p></div></div>{% endfor %}</div>
+      </div>
+      <div class="col-lg-5">
+        <span class="sec-kicker">{% t "المراجع" "References" %}</span><h2 class="sec-title fs-3 mb-3">{% t "الوثائق والتشريعات الرسمية" "Official documents & legislation" %}</h2>
+        <div class="d-grid gap-2" data-testid="references">{% for r in ex.reference %}<a class="doc-row" href="{{ r.url }}" target="_blank" rel="noopener"><span class="fi pdf"><i class="bi {{ r.icon }}"></i></span><span class="t">{{ r|tr:"title" }}</span><i class="bi bi-box-arrow-up-right dl"></i></a>{% endfor %}</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/echarts/echarts.min.js' %}"></script>
+<script src="{% vstatic 'js/charts.js' %}"></script>
+<script nonce="{{ CSP_NONCE }}">
+(function () {
+  var k = {{ kpi|to_json }}, EN = document.documentElement.lang === 'en';
+  function v(x) { return k[x] && k[x].value || 0; }
+  var exp = v('total_exp'), rev = v('total_revenue');
+  document.getElementById('dRev').textContent = GBDfmt.money(rev / 365);
+  document.getElementById('dExp').textContent = GBDfmt.money(exp / 365);
+  document.getElementById('dDef').textContent = GBDfmt.money(Math.max(0, exp - rev) / 365);
+  var parts = [{ n: k.tax_revenue.name, v: v('tax_revenue'), c: 'var(--teal-600)', i: 'bi-receipt' }, { n: k.nontax_revenue.name, v: v('nontax_revenue'), c: 'var(--gold-500)', i: 'bi-coin' },
+    { n: k.grants.name, v: v('grants'), c: '#34497a', i: 'bi-globe2' }, { n: EN ? 'Borrowing (deficit)' : 'الاقتراض (العجز)', v: Math.max(0, exp - rev), c: '#b5443d', i: 'bi-credit-card' }];
+  document.getElementById('srcStrip').innerHTML = parts.map(function (p) {
+    var d = p.v / exp * 100;
+    return '<div><div class="d-flex align-items-center gap-2 mb-1"><i class="bi ' + p.i + '" style="color:' + p.c + '"></i><span class="fw-semibold">' + p.n + '</span><span class="ms-auto fw-800 fs-5 num" style="color:' + p.c + '">' + d.toFixed(1) + ' <small class="text-ink-3 fs-6">' + (EN ? 'JOD' : 'دينار') + '</small></span></div>' +
+      '<div class="kpi p-0"><div class="bar" style="height:12px"><span style="width:' + d + '%;background:' + p.c + ';transform:none"></span></div></div></div>';
+  }).join('');
+  var cards = document.querySelectorAll('.func-card'), ft = 0;
+  cards.forEach(function (c) { ft += parseFloat(c.dataset.total) || 0; });
+  cards.forEach(function (c) { var s = (parseFloat(c.dataset.total) || 0) / ft * 100; c.querySelector('.fshare').textContent = s.toFixed(1); setTimeout(function () { c.querySelector('.fbar').style.width = Math.min(100, s * 3) + '%'; }, 400); });
+
+  /* journey */
+  var steps = document.querySelectorAll('.j-step'), panes = document.querySelectorAll('.j-pane'), cur = 0;
+  function go(i) { if (!steps.length) return; cur = (i + steps.length) % steps.length;
+    steps.forEach(function (b, j) { b.classList.toggle('active', j === cur); b.classList.toggle('btn-primary', j === cur); b.classList.toggle('btn-soft', j !== cur); b.setAttribute('aria-selected', j === cur); });
+    panes.forEach(function (p, j) { p.classList.toggle('d-none', j !== cur); }); }
+  steps.forEach(function (b) { b.addEventListener('click', function () { go(+b.dataset.i); }); });
+  if (steps.length) { document.getElementById('jPrev').onclick = function () { go(cur - 1); }; document.getElementById('jNext').onclick = function () { go(cur + 1); }; go(0); }
+
+  /* budget-law comparison */
+  var keySel = document.getElementById('lawKey'), stg = document.getElementById('lawStages'), fromS = document.getElementById('lawFrom'), toS = document.getElementById('lawTo'), D;
+  function delta() {
+    var a = D.items.find(function (r) { return r.year == fromS.value; }), b = D.items.find(function (r) { return r.year == toS.value; });
+    if (!a || !b) return; var d = b.approved - a.approved, p = a.approved ? d / Math.abs(a.approved) * 100 : 0;
+    document.getElementById('lawDelta').innerHTML = '<span class="chg ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? (EN ? 'Increase ' : 'زيادة ') : (EN ? 'Decrease ' : 'انخفاض ')) + GBDfmt.full(Math.abs(d)) + (EN ? ' JOD' : ' دينار') + ' (' + GBDfmt.pct(Math.abs(p)) + ')</span>';
+  }
+  function draw() {
+    var yrs = D.items.map(function (r) { return r.year; }), APP = EN ? 'Approved (law)' : 'مُقرّ (القانون)';
+    var ser = [{ name: APP, color: GBD.css('--teal-600'), data: D.items.map(function (r) { return r.approved; }) }];
+    if (stg.checked) {
+      ser.push({ name: EN ? 'Re-estimate' : 'إعادة تقدير', color: '#4250a8', data: D.items.map(function (r) { return r.reestimate; }) });
+      ser.push({ name: EN ? 'Actual' : 'فعلي', color: GBD.css('--gold-500'), data: D.items.map(function (r) { return r.actual; }) });
+    }
+    GBD.trend('#lawChart', { years: yrs, series: ser });
+    delta();
+  }
+  function load() {
+    GBD.api('approved', { key: keySel.value }).then(function (d) {
+      D = d; var opts = d.items.map(function (r) { return '<option value="' + r.year + '">' + r.year + (r.stage === 'draft' ? (EN ? ' (draft)' : ' (مشروع)') : '') + '</option>'; }).join('');
+      var f = fromS.value, t = toS.value; fromS.innerHTML = opts; toS.innerHTML = opts;
+      fromS.value = f || d.items[Math.max(0, d.items.length - 4)].year; toS.value = t || d.items[d.items.length - 1].year;
+      if (!fromS.value) fromS.selectedIndex = Math.max(0, d.items.length - 4); if (!toS.value) toS.selectedIndex = d.items.length - 1;
+      draw();
+    });
+  }
+  keySel.onchange = load; stg.onchange = draw; fromS.onchange = delta; toS.onchange = delta; load();
+})();
+</script>
+{% endblock %}

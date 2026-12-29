@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load gbd %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "partials/page_hero.html" with title=title icon="bi-building" sub=site|tr:"tagline" %}
+<section class="section">
+  <div class="container">
+    {% for g in groups %}{% if g.pages %}
+    <div class="sec-head reveal"><div><h2 class="sec-title fs-3">{{ g.title }}</h2></div></div>
+    <div class="row g-3 mb-5">
+      {% for p in g.pages %}
+      <div class="col-sm-6 col-lg-4 reveal"><a class="card-x tile" href="{{ p.get_absolute_url }}"><span class="ic-box"><i class="bi {{ p.icon|default:'bi-file-text' }}"></i></span><h3>{{ p|tr:"title" }}</h3><p>{{ p|tr:"summary"|striptags|truncatechars:110 }}</p><span class="go">{% t "اقرأ المزيد" "Read more" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      {% endfor %}
+    </div>
+    {% endif %}{% endfor %}
+    {% if cats %}
+    <div class="sec-head reveal"><div><h2 class="sec-title fs-3">{% t "الخطط والتقارير المؤسسية" "Institutional plans & reports" %}</h2></div></div>
+    <div class="row g-3">
+      {% for c in cats %}
+      <div class="col-sm-6 col-lg-4 reveal"><a class="card-x tile" href="{{ c.get_absolute_url }}"><span class="ic-box gold"><i class="bi {{ c.icon|default:'bi-folder2-open' }}"></i></span><h3>{{ c|tr:"title" }}</h3><p>{{ c.documents.count }} {% t "ملف" "files" %}</p><span class="go">{% t "تصفح" "Browse" %} <i class="bi bi-arrow-right flip"></i></span></a></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
